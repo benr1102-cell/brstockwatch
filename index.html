@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CIPHER · Market Intelligence</title>
+<meta name="theme-color" content="#05080d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CIPHER">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  --bg:#05080d; --panel:#0b121b; --panel2:#0f1924; --line:#1a2a3a;
+  --cyan:#3fd4ff; --cyan-dim:#1b6f8a; --text:#d8e6f0; --muted:#7f93a5;
+  --green:#2fe39a; --red:#ff3b4f; --amber:#ffc35a; --crimson:#c4122f; --crimson-dim:#4a0a14;
+  --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;padding-top:var(--safe-t);padding-bottom:calc(70px + var(--safe-b));
+  background:radial-gradient(1000px 520px at 50% -200px,#0c2233 0%,transparent 60%),radial-gradient(900px 500px at 50% 115%,#3a0712 0%,transparent 60%),var(--bg)}
+#rain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55}
+.scan::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,transparent 0 2px,#ffffff05 2px 3px)}
+.card h3,.brand,.big{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.card{position:relative}
+.card::after{content:"";position:absolute;top:8px;right:10px;width:22px;height:2px;background:var(--crimson);box-shadow:0 0 8px var(--crimson)}
+.card.case{border-color:var(--crimson-dim);background:linear-gradient(180deg,#14070b,#0b0609)}
+.card.case h3{color:#ff6b7d}
+.vol{border:1px dashed #5a1a26;border-radius:12px;padding:11px;margin:9px 0;background:#0d0709}
+.vol .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.vol .mv{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;color:var(--amber);font-weight:700}
+.vol .trig{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#ff6b7d}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text);background:#08101a;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--cyan-dim)}
+a{color:var(--cyan)}
+.mono{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px}
+
+/* header */
+header{display:flex;align-items:center;gap:12px;padding:14px 0 10px}
+.orb{width:46px;height:46px;border-radius:50%;flex:none;position:relative;
+  background:radial-gradient(circle at 50% 50%,#bff3ff 0 10%,#3fd4ff 22%,#0a4a63 48%,transparent 70%);
+  box-shadow:0 0 18px #3fd4ff66, inset 0 0 10px #3fd4ff88}
+.orb::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1.5px solid #3fd4ff55;border-top-color:#3fd4ff;animation:spin 6s linear infinite}
+.orb.busy::after{animation-duration:.9s}
+.orb.talk{animation:pulse .5s ease-in-out infinite alternate}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{from{box-shadow:0 0 12px #3fd4ff55}to{box-shadow:0 0 34px #3fd4ffcc}}
+.brand{font-weight:700;letter-spacing:.32em;font-size:17px;color:var(--cyan)}
+.sub{color:var(--muted);font-size:12px}
+.status{margin-left:auto;text-align:right;font-size:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+
+.tape{height:46px;margin:0 -14px 8px;overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+
+/* panels */
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.card h3{margin:0 0 8px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);font-weight:600}
+.big{font-size:20px;font-weight:650;line-height:1.3;margin:0 0 8px}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.row{display:flex;gap:10px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{background:linear-gradient(180deg,#123548,#0b2231);border:1px solid #1f5873;color:#bdefff;border-radius:12px;padding:11px 14px;font-weight:600}
+.btn.primary{background:linear-gradient(180deg,#1aa5d4,#0b6f93);border-color:#3fd4ff;color:#fff;box-shadow:0 0 18px #3fd4ff33}
+.btn.full{width:100%}
+.btn:disabled{opacity:.5}
+.chip{display:inline-block;font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-right:6px}
+.up{color:var(--green)} .down{color:var(--red)} .flat{color:var(--muted)}
+.tag-bull{border-color:#1d6b4e;color:var(--green)} .tag-bear{border-color:#7a2a3a;color:var(--red)} .tag-neu{border-color:#6b5a2a;color:var(--amber)}
+
+/* mood gauge */
+.gauge{height:10px;border-radius:999px;background:linear-gradient(90deg,var(--red),#444c55 50%,var(--green));position:relative;margin:10px 0 4px}
+.needle{position:absolute;top:-5px;width:4px;height:20px;border-radius:2px;background:#fff;box-shadow:0 0 10px #fff;transform:translateX(-50%);transition:left .8s}
+
+/* setups */
+.setup{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:#08111a}
+.setup.bull{border-left:3px solid var(--green)} .setup.bear{border-left:3px solid var(--red)}
+.setup .tk{font-weight:800;font-size:17px;letter-spacing:.04em}
+.setup .why{margin:6px 0}
+.setup dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px}
+.setup dt{color:var(--muted)} .setup dd{margin:0}
+.setup .go{margin-top:8px;font-size:12px;color:var(--cyan)}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td,th{padding:7px 4px;border-bottom:1px solid #132130;text-align:left}
+th{color:var(--muted);font-weight:500;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em}
+td.r,th.r{text-align:right}
+tr.click{cursor:pointer}
+
+.idx{background:#08111a;border:1px solid var(--line);border-radius:12px;padding:10px}
+.idx .n{font-size:12px;color:var(--muted)} .idx .p{font-size:18px;font-weight:700} .idx .c{font-size:13px}
+
+/* chart */
+#chartBox{height:420px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.news a{display:block;text-decoration:none;color:var(--text);padding:9px 0;border-bottom:1px solid #132130}
+.news .src{font-size:11.5px;color:var(--muted)}
+
+/* chat */
+#chatLog{display:flex;flex-direction:column;gap:10px;min-height:40vh}
+.msg{max-width:88%;padding:10px 13px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
+.msg.me{align-self:flex-end;background:#0f3a50;border:1px solid #1f5873}
+.msg.ai{align-self:flex-start;background:#0b141e;border:1px solid var(--line)}
+.msg.ai .who{font-size:11px;letter-spacing:.2em;color:var(--cyan);margin-bottom:4px}
+.chatbar{position:sticky;bottom:calc(74px + var(--safe-b));display:flex;gap:8px;padding:10px 0;background:linear-gradient(180deg,transparent,var(--bg) 30%)}
+.chatbar textarea{resize:none;height:46px;border-radius:14px}
+.mic{width:46px;height:46px;border-radius:50%;flex:none;border:1px solid #1f5873;background:#0b2231;font-size:20px}
+.mic.on{background:var(--red);border-color:var(--red);animation:pulse .6s infinite alternate}
+.send{width:46px;height:46px;border-radius:50%;flex:none;background:var(--cyan);color:#022;font-size:20px;font-weight:800}
+.sugg{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.sugg button{flex:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;color:var(--muted);background:#08111a}
+
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;padding-bottom:var(--safe-b);background:#060b12ee;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:10}
+nav .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav button{padding:9px 0 8px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button .i{font-size:19px;line-height:1}
+nav button.on{color:var(--cyan)}
+section{display:none} section.on{display:block}
+
+.loading{display:flex;align-items:center;gap:12px;color:var(--muted);padding:6px 0}
+.spinner{width:18px;height:18px;border-radius:50%;border:2px solid #1f5873;border-top-color:var(--cyan);animation:spin .8s linear infinite}
+.err{color:#ffb3c0;background:#2a0f17;border:1px solid #5a1f2c;border-radius:12px;padding:10px 12px;font-size:13.5px;white-space:pre-wrap}
+.disc{font-size:11.5px;color:#6a7d8e;text-align:center;margin:18px 0}
+label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
+.toggle{display:flex;align-items:center;justify-content:space-between;margin:12px 0}
+.toggle input{width:auto;transform:scale(1.3)}
+</style>
+</head>
+<body class="scan">
+<canvas id="rain"></canvas>
+<div class="wrap">
+  <header>
+    <div class="orb" id="orb"></div>
+    <div>
+      <div class="brand scr" data-t="C.I.P.H.E.R.">C.I.P.H.E.R.</div>
+      <div class="sub" id="today"></div>
+    </div>
+    <div class="status"><div id="mkt"></div><div class="muted mono" id="clock"></div></div>
+  </header>
+  <div class="tape" id="tape"></div>
+
+  <!-- BRIEFING -->
+  <section id="s-brief" class="on">
+    <div id="setupNotice"></div>
+    <div class="card case">
+      <div class="row" style="justify-content:space-between">
+        <h3>Daily market scan</h3>
+        <button class="btn" id="speakScan" style="padding:6px 10px" title="Read it to me">🔊</button>
+      </div>
+      <div class="row" style="gap:6px;margin:2px 0 6px" id="scanTabs">
+        <button class="chip" data-m="premarket">☀ Pre-market</button>
+        <button class="chip" data-m="close">☾ After close</button>
+      </div>
+      <div class="small muted" id="scanMeta">Loading the latest scan…</div>
+    </div>
+    <div id="scanOut"></div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div class="big" id="greet">Good morning.</div>
+          <div class="muted small" id="briefMeta">No briefing yet today.</div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary full" id="runBrief">⚡ Run a live rundown now</button>
+        <button class="btn" id="speakBrief" title="Read it to me">🔊</button>
+      </div>
+      <div id="briefStatus"></div>
+    </div>
+    <div id="briefOut"></div>
+  </section>
+
+  <!-- MOVERS -->
+  <section id="s-movers">
+    <div class="card"><h3>Indexes</h3><div class="grid2" id="idxGrid"></div></div>
+    <div class="card"><h3>Your watchlist</h3><div id="wlTable"></div></div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h3>Market movers</h3><span class="muted small" id="moversAsOf"></span></div>
+      <div class="row" style="gap:6px;margin:4px 0 8px" id="moverTabs">
+        <button class="chip tag-bull" data-k="top_gainers">Gainers</button>
+        <button class="chip tag-bear" data-k="top_losers">Losers</button>
+        <button class="chip" data-k="most_actively_traded">Most active</button>
+      </div>
+      <div id="moversTable"><div class="muted small">Add an Alpha Vantage key in Settings to see movers.</div></div>
+    </div>
+    <button class="btn full" id="refreshMovers">↻ Refresh quotes</button>
+  </section>
+
+  <!-- CHART -->
+  <section id="s-chart">
+    <div class="card">
+      <div class="row">
+        <input id="chartSym" placeholder="Ticker, e.g. NVDA" autocapitalize="characters" autocomplete="off">
+        <button class="btn primary" id="chartGo">Show</button>
+      </div>
+      <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap" id="chartQuick"></div>
+    </div>
+    <div class="card" style="padding:0;border:0;background:none"><div id="chartBox"></div></div>
+    <div class="card"><h3 id="symHead">Quote</h3><div id="symQuote" class="muted small">—</div></div>
+    <div class="card"><h3>Latest headlines</h3><div class="news" id="symNews"><div class="muted small">Pick a ticker.</div></div></div>
+    <button class="btn full" id="askAboutSym">Ask Cipher about this stock →</button>
+  </section>
+
+  <!-- ASK -->
+  <section id="s-ask">
+    <div class="card" style="padding:10px 12px">
+      <div class="sugg" id="sugg"></div>
+    </div>
+    <div id="chatLog"></div>
+    <div class="chatbar">
+      <button class="mic" id="mic" title="Speak">🎙</button>
+      <textarea id="chatIn" placeholder="Ask Cipher anything…" rows="1"></textarea>
+      <button class="send" id="send">↑</button>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="s-set">
+    <div class="card">
+      <h3>Optional extras</h3>
+      <div class="muted small">Everything above works free with no keys. These are optional: an Anthropic key (paid) unlocks the voice assistant and live AI rundowns; free Finnhub / Alpha Vantage keys add live quotes and headlines. Keys stay on this phone.</div>
+      <label>Anthropic API key (Cipher's brain) — <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">get one</a></label>
+      <input id="kAnthropic" type="password" placeholder="sk-ant-…" autocomplete="off">
+      <label>Finnhub API key (quotes, news, earnings) — <a href="https://finnhub.io/register" target="_blank" rel="noopener">free</a></label>
+      <input id="kFinnhub" type="password" placeholder="Finnhub token" autocomplete="off">
+      <label>Alpha Vantage API key (gainers/losers) — <a href="https://www.alphavantage.co/support/#api-key" target="_blank" rel="noopener">free</a></label>
+      <input id="kAV" type="password" placeholder="Alpha Vantage key" autocomplete="off">
+    </div>
+    <div class="card">
+      <h3>Preferences</h3>
+      <label>Watchlist — optional, extra tickers to always show</label>
+      <input id="pWatch" autocapitalize="characters">
+      <label>Import from TradingView — in TradingView open your watchlist menu (⋯) → <i>Export list</i>, then pick that file here or paste its text</label>
+      <div class="row"><input type="file" id="tvFile" accept=".txt,text/plain" style="padding:8px"></div>
+      <textarea id="tvPaste" rows="2" placeholder="NASDAQ:PLTR,NASDAQ:AAPL,…" style="margin-top:8px"></textarea>
+      <button class="btn full" style="margin-top:8px" id="tvImport">Import watchlist</button>
+      <label>What should Cipher call you?</label>
+      <input id="pName" placeholder="sir">
+      <label>Claude model</label>
+      <input id="pModel" class="mono">
+      <div class="toggle"><span>Live web search (premarket movers, buzz)</span><input type="checkbox" id="pWeb"></div>
+      <div class="toggle"><span>Cipher speaks answers out loud</span><input type="checkbox" id="pVoice"></div>
+      <label>Voice</label>
+      <select id="pVoiceName"></select>
+      <button class="btn full" style="margin-top:14px" id="saveSet">Save</button>
+      <div id="saveMsg" class="small muted" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h3>Data</h3>
+      <button class="btn full" id="clearCache">Clear saved briefings & chat</button>
+    </div>
+    <div class="disc">Cipher gives market commentary generated by AI from public data. It can be wrong, data can be delayed, and nothing here is financial advice. You make your own trades.</div>
+  </section>
+
+  <div class="disc">AI-generated analysis · not financial advice · data may be delayed</div>
+</div>
+
+<nav><div class="in">
+  <button data-s="brief" class="on"><span class="i">☀︎</span>Rundown</button>
+  <button data-s="movers"><span class="i">⇅</span>Movers</button>
+  <button data-s="chart"><span class="i">📈</span>Chart</button>
+  <button data-s="ask"><span class="i">◉</span>Ask</button>
+  <button data-s="set"><span class="i">⚙︎</span>Settings</button>
+</div></nav>
+
+<script>
+"use strict";
+/* ============ storage & settings ============ */
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem("jarvis."+k); return v===null? d : JSON.parse(v);}catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem("jarvis."+k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem("jarvis."+k);}catch(e){} }
+};
+const DEFAULTS = { watch:"", name:"sir", model:"claude-sonnet-5-5", web:true, voice:true, voiceName:"" };
+const S = Object.assign({}, DEFAULTS, LS.get("settings", {}));
+const KEYS = Object.assign({ anthropic:"", finnhub:"", av:"" }, LS.get("keys", {}));
+function parseWatchlist(raw){
+  const out = [];
+  for(const tok of String(raw||"").split(/[\s,]+/)){
+    if(!tok || tok.startsWith("###")) continue;
+    if(tok.includes(":") && !/^(NASDAQ|NYSE|AMEX|NYSEARCA|ARCA|BATS|CBOE|OTC)$/i.test(tok.split(":")[0])) continue;
+    const t = (tok.includes(":") ? tok.split(":").pop() : tok).toUpperCase().replace(/[^A-Z.\-]/g,"");
+    if(/^(NDX|NDQ|SPX|DJI|DXY|VIX|RUT|IXIC)$/.test(t)) continue;
+    if(/^[A-Z][A-Z.\-]{0,5}$/.test(t) && !out.includes(t)) out.push(t);
+  }
+  return out;
+}
+const watchlist = () => parseWatchlist(S.watch).slice(0,40);
+
+/* ============ helpers ============ */
+const $ = id => document.getElementById(id);
+function el(tag, attrs, ...kids){
+  const n = document.createElement(tag);
+  if(attrs) for(const [k,v] of Object.entries(attrs)){
+    if(v==null) continue;
+    if(k==="class") n.className=v; else if(k==="text") n.textContent=v;
+    else if(k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for(const c of kids){ if(c==null) continue; n.append(c.nodeType? c : document.createTextNode(String(c))); }
+  return n;
+}
+const fmt = (n, d=2) => (n==null || isNaN(n)) ? "—" : Number(n).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+const pctCls = p => p>0.05 ? "up" : p<-0.05 ? "down" : "flat";
+const sign = p => (p>0?"+":"") + fmt(p) + "%";
+const safeUrl = u => (typeof u==="string" && u.startsWith("https://")) ? u : null;
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+function etNow(){
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",weekday:"short",hour12:false}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const h = +p.hour % 24, m = +p.minute;
+  return { date:`${p.year}-${p.month}-${p.day}`, wd:p.weekday, mins:h*60+m, h, m };
+}
+function marketState(){
+  const t = etNow();
+  if(t.wd==="Sat"||t.wd==="Sun") return {label:"Weekend · closed", c:"#7f93a5"};
+  if(t.mins>=570 && t.mins<960) return {label:"Market open", c:"var(--green)"};
+  if(t.mins>=240 && t.mins<570) return {label:"Pre-market", c:"var(--amber)"};
+  if(t.mins>=960 && t.mins<1200) return {label:"After hours", c:"var(--amber)"};
+  return {label:"Closed", c:"#7f93a5"};
+}
+function tickClock(){
+  const t = etNow(), ms = marketState();
+  $("clock").textContent = `${String(t.h).padStart(2,"0")}:${String(t.m).padStart(2,"0")} ET`;
+  $("mkt").replaceChildren(el("span",{class:"dot",style:`background:${ms.c}`}), ms.label);
+}
+function greeting(){
+  const h = etNow().h;
+  return (h<12?"Good morning":h<17?"Good afternoon":"Good evening") + ", " + (S.name||"sir") + ".";
+}
+
+/* ============ data sources ============ */
+async function fh(path, params={}){
+  if(!KEYS.finnhub) throw new Error("No Finnhub key");
+  const q = new URLSearchParams(Object.assign({}, params, {token:KEYS.finnhub}));
+  const r = await fetch(`https://finnhub.io/api/v1/${path}?${q}`);
+  if(!r.ok) throw new Error(`Finnhub ${r.status}`);
+  return r.json();
+}
+async function quote(sym){
+  const q = await fh("quote",{symbol:sym});
+  return { sym, price:q.c, chg:q.d, pct:q.dp, high:q.h, low:q.l, open:q.o, prev:q.pc };
+}
+async function quotes(syms){
+  const out = [];
+  for(const s of syms){ try{ out.push(await quote(s)); }catch(e){ out.push({sym:s, err:true}); } }
+  return out;
+}
+function isoDay(offset=0){ const d=new Date(Date.now()+offset*864e5); return d.toISOString().slice(0,10); }
+async function companyNews(sym, n=6){
+  const items = await fh("company-news",{symbol:sym, from:isoDay(-4), to:isoDay(0)});
+  return (items||[]).slice(0,n).map(x=>({headline:x.headline, source:x.source, url:x.url, time:x.datetime, summary:(x.summary||"").slice(0,300)}));
+}
+async function generalNews(n=18){
+  const items = await fh("news",{category:"general"});
+  return (items||[]).slice(0,n).map(x=>({headline:x.headline, source:x.source, url:x.url, time:x.datetime, related:x.related}));
+}
+async function earningsToday(){
+  const r = await fh("calendar/earnings",{from:isoDay(0), to:isoDay(4)});
+  return (r.earningsCalendar||[]).slice(0,60).map(e=>({date:e.date, symbol:e.symbol, hour:e.hour, epsEst:e.epsEstimate, revEst:e.revenueEstimate}));
+}
+async function avMovers(force){
+  const cached = LS.get("movers", null);
+  // Alpha Vantage free tier = 25 calls/day, so cache for 30 min
+  if(!force && cached && Date.now()-cached.t < 30*60e3) return cached.d;
+  if(!KEYS.av) throw new Error("No Alpha Vantage key");
+  const r = await fetch(`https://www.alphavantage.co/query?function=TOP_GAINERS_LOSERS&apikey=${encodeURIComponent(KEYS.av)}`);
+  const d = await r.json();
+  if(!d.top_gainers) throw new Error(d.Note || d.Information || "Alpha Vantage returned no data");
+  const clean = arr => arr.map(x=>({ticker:x.ticker, price:+x.price, pct:parseFloat(x.change_percentage), vol:+x.volume}))
+    .filter(x=>x.price>=1 && x.vol>=100000).slice(0,12);
+  const out = { asOf:d.last_updated, top_gainers:clean(d.top_gainers), top_losers:clean(d.top_losers), most_actively_traded:clean(d.most_actively_traded) };
+  LS.set("movers",{t:Date.now(), d:out});
+  return out;
+}
+
+/* ============ Claude ============ */
+async function claude({system, messages, maxTokens=3000, web=S.web, webUses=5, onStatus}){
+  if(!KEYS.anthropic) throw new Error("Add your Anthropic API key in Settings.");
+  const tools = web ? [{type:"web_search_20250305", name:"web_search", max_uses:webUses}] : undefined;
+  let convo = messages.slice();
+  let allText = "";
+  for(let turn=0; turn<4; turn++){
+    const r = await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{ "content-type":"application/json", "x-api-key":KEYS.anthropic, "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true" },
+      body: JSON.stringify({ model:S.model, max_tokens:maxTokens, system, messages:convo, tools })
+    });
+    const d = await r.json().catch(()=>({}));
+    if(!r.ok){
+      const msg = d?.error?.message || `HTTP ${r.status}`;
+      if(web && /web_search|tool/i.test(msg)){ onStatus?.("Web search unavailable — continuing without it…"); return claude({system,messages,maxTokens,web:false,onStatus}); }
+      throw new Error("Claude API: " + msg);
+    }
+    for(const b of d.content||[]){
+      if(b.type==="text") allText += b.text;
+      if(b.type==="server_tool_use" && b.input?.query) onStatus?.(`Searching: ${b.input.query}`);
+    }
+    if(d.stop_reason==="pause_turn"){ convo = convo.concat([{role:"assistant", content:d.content}]); continue; }
+    break;
+  }
+  return allText.trim();
+}
+function extractJSON(t){
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if(a<0||b<a) throw new Error("Cipher didn't return a readable briefing. Try again.");
+  return JSON.parse(t.slice(a,b+1));
+}
+
+/* ============ voice ============ */
+let voices = [];
+function loadVoices(){
+  voices = (speechSynthesis?.getVoices?.()||[]).filter(v=>/^en/i.test(v.lang));
+  const sel = $("pVoiceName"); sel.replaceChildren(el("option",{value:"",text:"Auto (British if available)"}));
+  for(const v of voices) sel.append(el("option",{value:v.name,text:`${v.name} (${v.lang})`}));
+  sel.value = S.voiceName||"";
+}
+function pickVoice(){
+  if(S.voiceName){ const v=voices.find(v=>v.name===S.voiceName); if(v) return v; }
+  return voices.find(v=>/Daniel|Arthur|Oliver|George|Google UK English Male/i.test(v.name))
+      || voices.find(v=>/en-GB/i.test(v.lang)) || voices[0] || null;
+}
+function speak(text){
+  if(!("speechSynthesis" in window) || !text) return;
+  speechSynthesis.cancel();
+  const parts = text.replace(/\s+/g," ").match(/[^.!?]+[.!?]*/g) || [text]; // chunk: iOS cuts long utterances
+  const v = pickVoice(); const orb = $("orb");
+  parts.forEach((p,i)=>{
+    const u = new SpeechSynthesisUtterance(p.trim());
+    if(v) u.voice = v; u.rate = 1.03; u.pitch = 0.95;
+    if(i===0) u.onstart = ()=>orb.classList.add("talk");
+    if(i===parts.length-1){ u.onend = u.onerror = ()=>orb.classList.remove("talk"); }
+    speechSynthesis.speak(u);
+  });
+}
+function stopSpeaking(){ try{ speechSynthesis.cancel(); }catch(e){} $("orb").classList.remove("talk"); }
+
+/* ============ BRIEFING ============ */
+function briefKey(){ return "brief."+etNow().date; }
+function setBusy(b){ $("orb").classList.toggle("busy", b); }
+
+async function runBriefing(){
+  const btn = $("runBrief"), st = $("briefStatus");
+  btn.disabled = true; setBusy(true); stopSpeaking();
+  const line = el("span",{text:"Gathering market data…"});
+  st.replaceChildren(el("div",{class:"loading"}, el("div",{class:"spinner"}), line));
+  const status = t => line.textContent = t;
+  try{
+    const data = { generated_et: new Date().toLocaleString("en-US",{timeZone:"America/New_York"}), market_state: marketState().label };
+    if(KEYS.finnhub){
+      status("Pulling index & watchlist quotes…");
+      data.indexes = await quotes(["QQQ","SPY","DIA","IWM","SMH","UUP"]);
+      data.watchlist = await quotes(watchlist().slice(0,15));
+      status("Reading the newswires…");
+      try{ data.headlines = await generalNews(); }catch(e){}
+      try{ data.earnings_next_days = await earningsToday(); }catch(e){}
+      status("Checking watchlist news…");
+      data.watchlist_news = {};
+      for(const s of watchlist().slice(0,8)){ try{ data.watchlist_news[s] = (await companyNews(s,3)).map(n=>n.headline); }catch(e){} }
+    }
+    if(KEYS.av){ status("Scanning top gainers & losers…"); try{ data.movers = await avMovers(false); }catch(e){ data.movers_error = String(e.message); } }
+
+    status(S.web ? "Cipher is researching premarket action and buzz…" : "Cipher is analysing…");
+    const system = `You are CIPHER, a sharp, calm, slightly witty market-intelligence assistant for an active US day trader. You address the user as "${S.name||"sir"}".
+Your job: a SHORT, punchy rundown focused on the Nasdaq (NDX/QQQ), the US dollar (DXY), and the stocks with the most buzz — above all, ANYTHING THAT COULD MAKE A STOCK VOLATILE in the next session or days.
+Volatility triggers to hunt for: earnings (before open / after close), guidance changes, FDA/regulatory/legal rulings, macro releases (CPI, PPI, jobs, FOMC, Fed speakers, Treasury auctions), options expiration and big open interest, unusual options activity, high short interest / squeeze setups, analyst up/downgrades and price-target changes, index rebalances, lock-up expiries, secondary offerings, M&A rumors, insider buying/selling, CEO news, product launches, gaps and premarket volume spikes, social-media/retail buzz.
+All times must be US Eastern (ET). If the market is closed (weekend/evening), frame the rundown for the NEXT trading session.
+Rules:
+- Ground everything in the DATA provided and (if available) your web searches for today's premarket movers, futures, macro calendar, earnings, analyst actions, and stocks trending in financial news/social media. Prefer facts from today and the last trading session.
+- Predictions are probabilistic views, not certainties. Give the catalyst, the likely direction, a confidence level, and the main risk that would prove you wrong. Never invent numbers; if unsure, say so.
+- This is market commentary, not personal financial advice. Don't tell the user how much to buy or sell.
+- Return ONLY a JSON object, no markdown fences, with this shape:
+{"headline": "one-line take on the day",
+ "mood": "bullish|bearish|mixed|neutral", "mood_score": integer -100..100,
+ "summary": "3-4 sentences: what's driving markets right now",
+ "nasdaq_outlook": "2-3 sentences on Nasdaq/QQQ today incl. futures/premarket if known",
+ "key_levels": [{"symbol":"QQQ","support":number|null,"resistance":number|null,"note":"short"}],
+ "bullish": [{"ticker":"","name":"","reason":"why it has buzz","catalyst":"","prediction":"what you expect and over what timeframe","confidence":"low|medium|high","risk":"what would invalidate it"}],
+ "bearish": [same shape as bullish],
+ "volatility_radar": [{"ticker":"","trigger":"earnings|macro|fda|legal|options|short squeeze|analyst|offering|m&a|news|social buzz|other","when":"day + time ET","detail":"what is happening and why it can move the stock","expected_move":"e.g. ±6% (options-implied if known, else your estimate, say which)","bias":"up|down|either"}],
+ "catalysts_today": [{"time":"e.g. Mon 8:30 ET","event":"","impact":"short"}],
+ "watchlist": [{"ticker":"","bias":"bullish|bearish|neutral","take":"one sentence"}],
+ "spoken": "a 30-45 second spoken version in CIPHER's voice, plain sentences, no symbols or tickers spelled with $"}
+Give 5-8 volatility_radar entries (watchlist names first if they have a trigger, then the most-talked-about names market-wide), 3-5 bullish and 3-5 bearish names, prioritising liquid stocks with real news/volume. Cover every watchlist ticker in "watchlist".`;
+    const text = await claude({ system, messages:[{role:"user", content:"DATA:\n"+JSON.stringify(data)+"\n\nWrite today's rundown."}], maxTokens:4000, webUses:6, onStatus:status });
+    const brief = extractJSON(text);
+    brief._data = { indexes:data.indexes, at:Date.now() };
+    LS.set(briefKey(), brief);
+    st.replaceChildren();
+    renderBrief(brief);
+    if(S.voice) speak(brief.spoken);
+  }catch(e){
+    st.replaceChildren(el("div",{class:"err", text:String(e.message||e)}));
+  }finally{ btn.disabled=false; setBusy(false); }
+}
+
+function setupCard(s, kind){
+  const conf = (s.confidence||"").toLowerCase();
+  return el("div",{class:`setup ${kind}`},
+    el("div",{class:"row",style:"justify-content:space-between"},
+      el("div",null, el("span",{class:"tk mono",text:s.ticker||"?"}), " ", el("span",{class:"muted small",text:s.name||""})),
+      el("span",{class:`chip ${conf==="high"?(kind==="bull"?"tag-bull":"tag-bear"):""}`,text:(conf||"?")+" confidence"})),
+    el("div",{class:"why",text:s.reason||""}),
+    el("dl",null,
+      s.catalyst? el("dt",{text:"Catalyst"}):null, s.catalyst? el("dd",{text:s.catalyst}):null,
+      el("dt",{text:"Expect"}), el("dd",{class:kind==="bull"?"up":"down",text:s.prediction||""}),
+      s.risk? el("dt",{text:"Risk"}):null, s.risk? el("dd",{text:s.risk}):null),
+    el("button",{class:"go",text:"Chart & news →",onclick:()=>openChart(s.ticker)}));
+}
+
+function renderBrief(b){
+  const out = $("briefOut"); out.replaceChildren();
+  const t = new Date(b._data?.at||Date.now()).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+  $("briefMeta").textContent = `Briefing generated ${t}`;
+  const score = Math.max(-100, Math.min(100, +b.mood_score||0));
+  const moodCls = score>15?"up":score<-15?"down":"flat";
+  out.append(el("div",{class:"card"},
+    el("h3",{text:"The rundown"}),
+    el("div",{class:"big",text:b.headline||""}),
+    el("div",{class:"row",style:"justify-content:space-between"},
+      el("span",{class:"small muted",text:"Market mood"}),
+      el("span",{class:`small ${moodCls}`,text:`${(b.mood||"").toUpperCase()} (${score>0?"+":""}${score})`})),
+    el("div",{class:"gauge"}, el("div",{class:"needle",style:`left:${(score+100)/2}%`})),
+    el("p",{text:b.summary||""})));
+
+  if(b.volatility_radar?.length) out.append(radarCard(b.volatility_radar));
+  if(b._data?.indexes?.length){
+    const g = el("div",{class:"grid2"});
+    for(const q of b._data.indexes.slice(0,4)) g.append(idxTile(q));
+    out.append(el("div",{class:"card"}, el("h3",{text:"Indexes at briefing time"}), g));
+  }
+
+  out.append(el("div",{class:"card"}, el("h3",{text:"Nasdaq outlook"}), el("p",{style:"margin:0",text:b.nasdaq_outlook||""}),
+    ...(b.key_levels||[]).map(k=>el("div",{class:"small",style:"margin-top:8px"},
+      el("b",{class:"mono",text:k.symbol+" "}),
+      el("span",{class:"up",text:"S "+(k.support??"—")}), "  ·  ",
+      el("span",{class:"down",text:"R "+(k.resistance??"—")}),
+      k.note? el("span",{class:"muted",text:"  — "+k.note}):null))));
+
+  if(b.bullish?.length) out.append(el("div",{class:"card"}, el("h3",{text:"▲ Ready to run"}), ...b.bullish.map(s=>setupCard(s,"bull"))));
+  if(b.bearish?.length) out.append(el("div",{class:"card"}, el("h3",{text:"▼ Looking heavy"}), ...b.bearish.map(s=>setupCard(s,"bear"))));
+
+  if(b.catalysts_today?.length){
+    const tb = el("table",null, el("tr",null, el("th",{text:"When"}), el("th",{text:"Event"})));
+    for(const c of b.catalysts_today) tb.append(el("tr",null, el("td",{class:"mono small",text:c.time||""}), el("td",null, el("div",{text:c.event||""}), el("div",{class:"small muted",text:c.impact||""}))));
+    out.append(el("div",{class:"card"}, el("h3",{text:"Today's catalysts"}), tb));
+  }
+  if(b.watchlist?.length){
+    const tb = el("table");
+    for(const w of b.watchlist){
+      const bias=(w.bias||"").toLowerCase(); const cls = bias==="bullish"?"tag-bull":bias==="bearish"?"tag-bear":"tag-neu";
+      tb.append(el("tr",{class:"click",onclick:()=>openChart(w.ticker)},
+        el("td",{class:"mono",style:"font-weight:700;width:64px",text:w.ticker}),
+        el("td",null, el("span",{class:`chip ${cls}`,text:bias||"neutral"}), el("div",{class:"small",style:"margin-top:4px",text:w.take||""}))));
+    }
+    out.append(el("div",{class:"card"}, el("h3",{text:"Your watchlist"}), tb));
+  }
+}
+function idxTile(q){
+  return el("div",{class:"idx"}, el("div",{class:"n mono",text:q.sym}),
+    el("div",{class:"p",text:q.err?"—":fmt(q.price)}),
+    el("div",{class:`c ${pctCls(q.pct)}`,text:q.err?"":`${q.chg>0?"+":""}${fmt(q.chg)}  (${sign(q.pct)})`}));
+}
+
+
+/* ============ DAILY SCANS (written by the GitHub scanner) ============ */
+let scans = {}, scanMode = null, currentScan = null;
+async function loadScans(){
+  for(const m of ["premarket","close"]){
+    try{ const r = await fetch(`data/${m}.json?t=${Date.now()}`, {cache:"no-store"}); if(r.ok) scans[m] = await r.json(); }catch(e){}
+  }
+  if(!scans.premarket && !scans.close){
+    $("scanMeta").textContent = location.protocol.startsWith("http")
+      ? "No scan yet. The scanner runs every weekday around 7:30 AM and 4:30 PM ET (or run it now from GitHub → Actions)."
+      : "Scans appear here once the site is hosted on GitHub (see the setup guide).";
+    return;
+  }
+  const t = etNow();
+  const pick = (t.h>=16 && scans.close?.date_et===t.date) ? "close"
+    : (scans.premarket && (!scans.close || scans.premarket.generated_at > scans.close.generated_at)) ? "premarket" : "close";
+  showScan(scans[pick] ? pick : (scans.premarket ? "premarket" : "close"));
+  buildTape(); buildQuick();
+}
+function showScan(m){
+  scanMode = m; currentScan = scans[m] || null;
+  document.querySelectorAll("#scanTabs button").forEach(b=>b.className = "chip" + (b.dataset.m===m ? " tag-bear" : ""));
+  const out = $("scanOut"); out.replaceChildren();
+  if(!currentScan){ $("scanMeta").textContent = `No ${m==="close"?"after-close":"pre-market"} scan yet.`; return; }
+  const sc = currentScan, st = sc.settings||{};
+  const when = new Date(sc.generated_at).toLocaleString("en-US",{timeZone:"America/New_York",weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+  const stale = sc.date_et !== etNow().date;
+  $("scanMeta").replaceChildren(`${m==="close"?"After-close":"Pre-market"} scan · ${when} ET · ${(sc.qualified||0).toLocaleString()} stocks qualified (≥${(st.min_volume||100000).toLocaleString()} vol/day, moves ≥${st.min_move_pct||2}%)`,
+    ...(stale ? [el("span",{class:"chip tag-neu",style:"margin-left:6px",text:"older scan"})] : []));
+
+  const mk = sc.market||{}, dir = mk.direction||"chop";
+  const idx = q => q && q.price!=null ? el("div",{class:"idx"}, el("div",{class:"n mono",text:q.symbol}), el("div",{class:"p",text:fmt(q.price)}),
+    el("div",{class:`c ${pctCls(q.last_pct)}`,text:sign(q.last_pct) + (q.pm_pct!=null&&m==="premarket" ? `  · pre ${sign(q.pm_pct)}` : "")}),
+    el("div",{class:"small muted",text:`S ${q.support ?? "—"} · R ${q.resistance ?? "—"}`})) : null;
+  out.append(el("div",{class:"card"}, el("h3",{text:"Market read"}),
+    el("div",{class:"row",style:"gap:8px;margin-bottom:8px"}, el("span",{class:`chip ${dir==="up"?"tag-bull":dir==="down"?"tag-bear":"tag-neu"}`,text:`Bias: ${dir}`})),
+    el("div",{class:"grid2"}, idx(mk.nasdaq), idx(mk.sp500)),
+    el("p",{style:"margin:10px 0 0",text:mk.because||""})));
+
+  if(sc.scorecard?.total){
+    const s2 = sc.scorecard;
+    out.append(el("div",{class:"card"}, el("h3",{text:"How this morning's list did"}),
+      el("div",{class:"big",text:`${s2.moved_2pct}/${s2.total} moved ${st.min_move_pct||2}%+ · ${s2.direction_right}/${s2.direction_total} right direction`}),
+      el("div",{style:"margin-top:8px"}, ...s2.graded.map(g=>el("span",{class:`chip ${g.moved_enough?(g.direction_right===false?"tag-bear":"tag-bull"):""}`,style:"margin-bottom:6px",
+        text:`${g.ticker} ${g.day_pct!=null?(g.day_pct>0?"+":"")+g.day_pct.toFixed(1)+"%":"—"}`})))));
+  }
+
+  const picks = sc.picks||[];
+  const filt = el("div",{class:"row",style:"gap:6px;flex-wrap:wrap;margin-bottom:4px"});
+  const list = el("div");
+  const draw = f => { list.replaceChildren(...picks.filter(p=>f==="all"||p.direction===f||(f==="earn"&&p.earnings)).map(pickCard));
+    filt.querySelectorAll("button").forEach(b=>b.className="chip"+(b.dataset.f===f?" tag-neu":"")); };
+  for(const [f,l] of [["all","All"],["long","Longs"],["short","Shorts"],["either","Either way"],["earn","Earnings"]]) filt.append(el("button",{class:"chip","data-f":f,text:l,onclick:()=>draw(f)}));
+  out.append(el("div",{class:"card"}, el("h3",{text:`Top ${picks.length} movers to trade — do this, because`}), filt, list));
+  draw("all");
+}
+function pickCard(p){
+  const d = p.direction, kind = d==="long"?"bull":d==="short"?"bear":"";
+  return el("div",{class:`setup ${kind}`},
+    el("div",{class:"row",style:"justify-content:space-between;align-items:flex-start"},
+      el("div",null, el("span",{class:"tk mono",text:p.ticker}), " ", el("span",{class:"muted small",text:(p.name||"").slice(0,28)}),
+        el("div",{class:"small muted",text:`$${fmt(p.price)} · ${sign(p.last_pct)} last${p.pm_pct!=null?` · pre ${sign(p.pm_pct)}`:""}`})),
+      el("div",{style:"text-align:right"}, el("span",{class:`chip ${kind==="bull"?"tag-bull":kind==="bear"?"tag-bear":"tag-neu"}`,text:`${d==="either"?"either way":d} · ${p.setup}`}),
+        el("div",{class:"mono",style:"color:var(--amber);font-weight:700;margin-top:4px",text:`±${fmt(p.expected_move_pct,1)}% move`}))),
+    el("div",{class:"why",style:"font-weight:650",text:"▸ "+p.do_this}),
+    el("div",{class:"small muted",style:"margin-top:4px",text:"Because:"}),
+    el("ul",{style:"margin:2px 0 0;padding-left:18px;font-size:13.5px"}, ...(p.because||[]).map(r=>el("li",{text:r}))),
+    el("dl",null, el("dt",{text:"Trigger"}), el("dd",{class:kind==="bear"?"down":"up",text:p.trigger||""}),
+      el("dt",{text:"Wrong if"}), el("dd",{text:p.invalidation||""}),
+      el("dt",{text:"Strength"}), el("dd",{text:`${p.confidence} (score ${p.score})`})),
+    ...(p.news||[]).slice(0,2).map(n=>el("a",{class:"small",style:"display:block;margin-top:6px;color:var(--muted);text-decoration:none",href:safeUrl(n.url)||"#",target:"_blank",rel:"noopener",text:`📰 ${n.title} — ${n.publisher||""}`})),
+    el("button",{class:"go",text:"Chart →",onclick:()=>openChart(p.ticker)}));
+}
+function radarCard(items){
+  return el("div",{class:"card case"}, el("h3",{text:"⚠ Volatility radar"}),
+    ...items.map(v=>{
+      const bias=(v.bias||"").toLowerCase();
+      return el("div",{class:"vol",onclick:()=>openChart(v.ticker)},
+        el("div",{class:"hd"}, el("span",null, el("b",{class:"mono",style:"font-size:16px",text:v.ticker||"?"}), "  ", el("span",{class:"trig",text:v.trigger||""})),
+          el("span",{class:"mv",text:v.expected_move||""})),
+        el("div",{class:"small muted",style:"margin:3px 0",text:(v.when||"")+(bias?`  ·  bias: ${bias}`:"")}),
+        el("div",{text:v.detail||""}));
+    }));
+}
+async function loadSiteWatchlist(){
+  // If the user hasn't set a watchlist on this phone, use watchlist.txt from the site (their TradingView export).
+  if(LS.get("settings",{}).watch) return;
+  try{ const r = await fetch("watchlist.txt",{cache:"no-store"}); if(!r.ok) return;
+    const list = parseWatchlist(await r.text()); if(list.length){ S.watch = list.join(", "); fillSettings(); buildTape(); buildQuick(); buildSugg(); } }catch(e){}
+}
+/* ============ MOVERS ============ */
+let moversData = null, moverKind = "top_gainers";
+async function loadMovers(force){
+  if(KEYS.finnhub){
+    $("idxGrid").replaceChildren(el("div",{class:"loading"},el("div",{class:"spinner"}),"Loading…"));
+    const idx = await quotes(["QQQ","SPY","DIA","IWM"]);
+    $("idxGrid").replaceChildren(...idx.map(idxTile));
+    const wl = await quotes(watchlist());
+    const tb = el("table",null, el("tr",null, el("th",{text:"Ticker"}), el("th",{class:"r",text:"Price"}), el("th",{class:"r",text:"Chg"}), el("th",{class:"r",text:"Range"})));
+    for(const q of wl) tb.append(el("tr",{class:"click",onclick:()=>openChart(q.sym)},
+      el("td",{class:"mono",style:"font-weight:700",text:q.sym}), el("td",{class:"r",text:fmt(q.price)}),
+      el("td",{class:`r ${pctCls(q.pct)}`,text:q.err?"—":sign(q.pct)}),
+      el("td",{class:"r small muted",text:q.err?"":`${fmt(q.low)}–${fmt(q.high)}`})));
+    $("wlTable").replaceChildren(tb);
+  } else {
+    const mk = currentScan?.market; const t = q => q ? idxTile({sym:q.symbol, price:q.price, pct:q.last_pct, chg:(q.price*q.last_pct/100)}) : null;
+    $("idxGrid").replaceChildren(...[t(mk?.nasdaq), t(mk?.sp500)].filter(Boolean));
+    $("wlTable").closest(".card").style.display = watchlist().length ? "" : "none";
+  }
+  if(!KEYS.av && currentScan?.movers){
+    const mv = currentScan.movers, map = a=>a.map(x=>({ticker:x.ticker, price:x.price, pct:x.pct, vol:x.volume}));
+    moversData = { asOf: "last scan", top_gainers:map(mv.gainers), top_losers:map(mv.losers), most_actively_traded:map(mv.active) }; renderMovers();
+  }
+  if(KEYS.av){
+    try{ moversData = await avMovers(force); renderMovers(); }
+    catch(e){ $("moversTable").replaceChildren(el("div",{class:"err",text:String(e.message)})); }
+  }
+}
+function renderMovers(){
+  if(!moversData) return;
+  $("moversAsOf").textContent = moversData.asOf ? "as of " + moversData.asOf.replace(/ US\/Eastern/,"") : "";
+  const tb = el("table",null, el("tr",null, el("th",{text:"Ticker"}), el("th",{class:"r",text:"Price"}), el("th",{class:"r",text:"Chg"}), el("th",{class:"r",text:"Volume"})));
+  for(const m of moversData[moverKind]||[]) tb.append(el("tr",{class:"click",onclick:()=>openChart(m.ticker)},
+    el("td",{class:"mono",style:"font-weight:700",text:m.ticker}), el("td",{class:"r",text:fmt(m.price)}),
+    el("td",{class:`r ${pctCls(m.pct)}`,text:sign(m.pct)}), el("td",{class:"r small muted",text:(m.vol/1e6).toFixed(1)+"M"})));
+  $("moversTable").replaceChildren(tb);
+}
+
+/* ============ CHART (TradingView embed, no key needed) ============ */
+let currentSym = null;
+function tvWidget(container, file, config){
+  container.replaceChildren();
+  const w = el("div",{class:"tradingview-widget-container",style:"height:100%;width:100%"}, el("div",{class:"tradingview-widget-container__widget",style:"height:100%;width:100%"}));
+  const s = document.createElement("script");
+  s.src = `https://s3.tradingview.com/external-embedding/${file}`; s.async = true;
+  s.textContent = JSON.stringify(config);
+  w.append(s); container.append(w);
+}
+function openChart(sym){
+  sym = String(sym||"").toUpperCase().replace(/[^A-Z.\-]/g,""); if(!sym) return;
+  currentSym = sym; $("chartSym").value = sym; show("chart");
+  tvWidget($("chartBox"), "embed-widget-advanced-chart.js", {
+    symbol:sym, interval:"5", timezone:"America/New_York", theme:"dark", style:"1", locale:"en",
+    autosize:true, allow_symbol_change:true, hide_side_toolbar:true, backgroundColor:"#05080d",
+    studies:["Volume@tv-basicstudies","VWAP@tv-basicstudies"]
+  });
+  $("symHead").textContent = sym + " quote";
+  if(!KEYS.finnhub){
+    const p = currentScan?.picks?.find(x=>x.ticker===sym);
+    $("symQuote").replaceChildren(p ? pickCard(p) : el("span",{text:"Not in today's scan. The chart above is live."}));
+    $("symNews").replaceChildren(...((p?.news||[]).length ? p.news.map(n=>el("a",{href:safeUrl(n.url)||"#",target:"_blank",rel:"noopener"}, el("div",{text:n.title}), el("div",{class:"src",text:n.publisher||""})))
+      : [el("div",{class:"muted small",text:"No headlines saved for this ticker."})]));
+    return;
+  }
+  quote(sym).then(q=>{
+    $("symQuote").replaceChildren(
+      el("div",{class:"row",style:"gap:14px;align-items:baseline"}, el("span",{style:"font-size:24px;font-weight:800",text:fmt(q.price)}),
+        el("span",{class:pctCls(q.pct),text:`${q.chg>0?"+":""}${fmt(q.chg)} (${sign(q.pct)})`})),
+      el("div",{class:"small muted",style:"margin-top:4px",text:`Open ${fmt(q.open)} · High ${fmt(q.high)} · Low ${fmt(q.low)} · Prev close ${fmt(q.prev)}`}));
+  }).catch(e=>$("symQuote").textContent = String(e.message));
+  $("symNews").replaceChildren(el("div",{class:"loading"},el("div",{class:"spinner"}),"Loading headlines…"));
+  companyNews(sym,8).then(items=>{
+    if(!items.length){ $("symNews").replaceChildren(el("div",{class:"muted small",text:"No headlines in the last few days."})); return; }
+    $("symNews").replaceChildren(...items.map(n=>el("a",{href:safeUrl(n.url)||"#",target:"_blank",rel:"noopener"},
+      el("div",{text:n.headline}), el("div",{class:"src",text:`${n.source} · ${new Date(n.time*1000).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}`}))));
+  }).catch(e=>$("symNews").replaceChildren(el("div",{class:"err",text:String(e.message)})));
+}
+
+/* ============ ASK CIPHER ============ */
+let chat = LS.get("chat."+etNow().date, []);
+const COMMON = new Set("I A AM PM ET US USA CEO CFO EPS IPO ETF AI THE AND OR FOR TO IS IT OK FED CPI PPI GDP FOMC SEC YOY QOQ ATH EOD HOD LOD VWAP RSI MACD EMA SMA DD TA IMO".split(" "));
+function findTickers(text){
+  const set = new Set();
+  for(const m of text.matchAll(/\$([A-Za-z]{1,5})\b/g)) set.add(m[1].toUpperCase());
+  for(const m of text.matchAll(/\b([A-Z]{2,5})\b/g)) if(!COMMON.has(m[1])) set.add(m[1]);
+  for(const w of watchlist()) if(new RegExp(`\\b${w}\\b`,"i").test(text)) set.add(w);
+  return [...set].slice(0,4);
+}
+function addMsg(role, text){
+  const m = role==="user" ? el("div",{class:"msg me",text}) : el("div",{class:"msg ai"}, el("div",{class:"who",text:"CIPHER"}), el("div",{text}));
+  $("chatLog").append(m); m.scrollIntoView({behavior:"smooth",block:"end"}); return m;
+}
+function renderChat(){ $("chatLog").replaceChildren(); if(!chat.length) addMsg("assistant", `${greeting()} Ask me about any stock, the Nasdaq, or what's moving. Tap the mic to talk.`); for(const m of chat) addMsg(m.role, m.content); }
+async function ask(q){
+  q = (q||"").trim(); if(!q) return;
+  stopSpeaking(); show("ask");
+  $("chatIn").value = ""; addMsg("user", q);
+  const pending = el("div",{class:"loading"}, el("div",{class:"spinner"}), el("span",{text:"Thinking…"}));
+  const bubble = el("div",{class:"msg ai"}, el("div",{class:"who",text:"CIPHER"}), pending);
+  $("chatLog").append(bubble); bubble.scrollIntoView({behavior:"smooth",block:"end"});
+  setBusy(true);
+  try{
+    const ctx = {};
+    const tks = findTickers(q);
+    if(KEYS.finnhub && tks.length){
+      pending.lastChild.textContent = `Pulling data on ${tks.join(", ")}…`;
+      ctx.quotes = await quotes(tks);
+      ctx.news = {};
+      for(const t of tks.slice(0,3)){ try{ ctx.news[t] = await companyNews(t,5); }catch(e){} }
+    }
+    if(currentScan){ const {spoken, movers, indexes, ...sc} = currentScan; ctx.latest_scan = sc; }
+    const brief = LS.get(briefKey(), null);
+    if(brief){ const {spoken, _data, ...b} = brief; ctx.todays_briefing = b; }
+    const system = `You are CIPHER, a calm, sharp, slightly witty AI market assistant for an active US day trader. Address the user as "${S.name||"sir"}".
+It is ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})} ET; market state: ${marketState().label}.
+Answer conversationally and briefly (usually 2-6 sentences) in plain text — no markdown, no bullet symbols, no tables — because answers may be read aloud.
+Use the CONTEXT data and, when helpful, web search for the latest news. Pay special attention to anything that could make a stock volatile (earnings, macro data, options expiry, short interest, analyst actions, legal/regulatory news, social buzz). Give all times in US Eastern (ET). When giving a view on a stock: say the likely direction, the catalyst/why, key levels if known, confidence, and what would prove you wrong. Be honest about uncertainty; never invent prices. This is commentary, not personal financial advice; don't size positions for the user.
+CONTEXT: ${JSON.stringify(ctx)}`;
+    const history = chat.slice(-10).concat([{role:"user", content:q}]);
+    const text = await claude({ system, messages:history, maxTokens:1200, webUses:3, onStatus:t=>pending.lastChild.textContent=t });
+    const clean = text.replace(/\*\*/g,"").replace(/^#+\s*/gm,"") || "I couldn't come up with an answer to that one.";
+    bubble.replaceChildren(el("div",{class:"who",text:"CIPHER"}), el("div",{text:clean}));
+    if(tks.length===1) bubble.append(el("button",{class:"go small",style:"margin-top:8px;color:var(--cyan)",text:`Show ${tks[0]} chart →`,onclick:()=>openChart(tks[0])}));
+    chat.push({role:"user",content:q},{role:"assistant",content:clean});
+    chat = chat.slice(-30); LS.set("chat."+etNow().date, chat);
+    if(S.voice) speak(clean);
+  }catch(e){
+    bubble.replaceChildren(el("div",{class:"err",text:String(e.message||e)}));
+  }finally{ setBusy(false); }
+}
+
+/* speech recognition */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+function toggleMic(){
+  if(!SR){ alert("Voice input isn't supported in this browser. Use the microphone on your keyboard instead."); return; }
+  if(rec){ rec.stop(); return; }
+  stopSpeaking();
+  rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.continuous = false;
+  let final = "";
+  rec.onresult = e => { let t=""; for(const r of e.results){ t += r[0].transcript; if(r.isFinal) final = t; } $("chatIn").value = t; };
+  rec.onend = () => { $("mic").classList.remove("on"); rec=null; const t = (final || $("chatIn").value).trim(); if(t) ask(t); };
+  rec.onerror = () => { $("mic").classList.remove("on"); rec=null; };
+  $("mic").classList.add("on"); rec.start();
+}
+
+/* ============ SETTINGS ============ */
+function fillSettings(){
+  $("kAnthropic").value = KEYS.anthropic; $("kFinnhub").value = KEYS.finnhub; $("kAV").value = KEYS.av;
+  $("pWatch").value = S.watch; $("pName").value = S.name; $("pModel").value = S.model;
+  $("pWeb").checked = !!S.web; $("pVoice").checked = !!S.voice;
+}
+function saveSettings(){
+  KEYS.anthropic = $("kAnthropic").value.trim(); KEYS.finnhub = $("kFinnhub").value.trim(); KEYS.av = $("kAV").value.trim();
+  Object.assign(S, { watch:$("pWatch").value, name:$("pName").value.trim()||"sir", model:$("pModel").value.trim()||DEFAULTS.model,
+    web:$("pWeb").checked, voice:$("pVoice").checked, voiceName:$("pVoiceName").value });
+  LS.set("keys", KEYS); LS.set("settings", S);
+  $("saveMsg").textContent = "Saved."; setTimeout(()=>$("saveMsg").textContent="",2000);
+  checkSetup(); buildTape(); buildQuick(); buildSugg();
+}
+function checkSetup(){
+  const live = !!KEYS.anthropic;
+  $("runBrief").closest(".card").style.display = live ? "" : "none";
+  document.querySelector('nav button[data-s="ask"]').style.display = live ? "" : "none";
+  document.querySelector("nav .in").style.gridTemplateColumns = live ? "repeat(5,1fr)" : "repeat(4,1fr)";
+  $("setupNotice").replaceChildren();
+}
+/* ============ shell ============ */
+function show(name){
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on", s.id==="s-"+name));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on", b.dataset.s===name));
+  if(name==="movers" && !show._m){ show._m=true; loadMovers(false).catch(()=>{}); }
+  if(name==="chart" && !currentSym) openChart(watchlist()[0]||"QQQ");
+  window.scrollTo({top:0});
+}
+function buildTape(){
+  const syms = [{proName:"NASDAQ:NDX",title:"NDX"},{proName:"TVC:DXY",title:"DXY"},{proName:"QQQ",title:"QQQ"}].concat([...new Set(watchlist().concat((currentScan?.picks||[]).slice(0,10).map(p=>p.ticker)))].map(s=>({proName:s, title:s})));
+  tvWidget($("tape"), "embed-widget-ticker-tape.js", { symbols:syms, showSymbolLogo:false, colorTheme:"dark", isTransparent:true, displayMode:"compact", locale:"en" });
+}
+function buildQuick(){ $("chartQuick").replaceChildren(...["QQQ"].concat(watchlist(), (currentScan?.picks||[]).slice(0,8).map(p=>p.ticker)).filter((v,i,a)=>a.indexOf(v)===i).map(s=>el("button",{class:"chip",text:s,onclick:()=>openChart(s)}))); }
+function buildSugg(){
+  const w = watchlist();
+  const list = ["What's the Nasdaq likely to do today?", "Which stocks have the most buzz right now?", w[0]?`Is ${w[0]} looking bullish or bearish today?`:null, "Any big earnings after the close?", "What could make my watchlist volatile this week?", "What are today's best plays and why?"].filter(Boolean);
+  $("sugg").replaceChildren(...list.map(t=>el("button",{text:t,onclick:()=>ask(t)})));
+}
+
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.s)));
+$("runBrief").onclick = runBriefing;
+$("scanTabs").addEventListener("click", e=>{ const m=e.target.dataset?.m; if(m) showScan(m); });
+$("speakScan").onclick = ()=>{ if(document.querySelector(".orb.talk")) return stopSpeaking(); if(!currentScan) return; const top = (currentScan.picks||[]).slice(0,5);
+  speak(`${greeting()} ${currentScan.market?.because||""} Top setups: ` + top.map(p=>`${p.ticker.split("").join(" ")}, ${p.setup}, ${p.direction==="either"?"either direction":p.direction}. ${p.do_this}`).join(" ")); };
+$("tvFile").addEventListener("change", async e=>{ const f=e.target.files?.[0]; if(f) $("tvPaste").value = await f.text(); });
+$("tvImport").onclick = ()=>{ const list = parseWatchlist($("tvPaste").value); if(!list.length){ $("saveMsg").textContent="No tickers found in that list."; return; }
+  $("pWatch").value = list.join(", "); saveSettings(); $("saveMsg").textContent = `Imported ${list.length} tickers: ${list.join(", ")}`; };
+$("speakBrief").onclick = ()=>{ const b = LS.get(briefKey(),null); if(!b) return; if(document.querySelector(".orb.talk")) stopSpeaking(); else speak(b.spoken||b.summary); };
+$("refreshMovers").onclick = ()=>loadMovers(true).catch(()=>{});
+$("moverTabs").addEventListener("click", e=>{ const k=e.target.dataset?.k; if(k){ moverKind=k; renderMovers(); }});
+$("chartGo").onclick = ()=>openChart($("chartSym").value);
+$("chartSym").addEventListener("keydown", e=>{ if(e.key==="Enter") openChart($("chartSym").value); });
+$("askAboutSym").onclick = ()=>{ if(currentSym) ask(`Give me your read on ${currentSym} today — bullish or bearish, and why?`); };
+$("send").onclick = ()=>ask($("chatIn").value);
+$("chatIn").addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); ask($("chatIn").value); }});
+$("mic").onclick = toggleMic;
+$("saveSet").onclick = saveSettings;
+$("clearCache").onclick = ()=>{ Object.keys(localStorage).filter(k=>/^jarvis\.(brief|chat|movers)/.test(k)).forEach(k=>localStorage.removeItem(k)); chat=[]; renderChat(); $("briefOut").replaceChildren(); $("briefMeta").textContent="No briefing yet today."; };
+
+/* ============ noir effects: rain + cipher decode ============ */
+const GLYPHS = "ΔΣΞΦΨΩλπ#%&*+<>/\\|=~^01234567ABCDEFGHJKLMNPRSTVXZ";
+function decode(node, finalText){
+  const txt = finalText ?? node.textContent; let f = 0; const total = 16 + txt.length;
+  const step = () => {
+    f++; let o = "";
+    for(let i=0;i<txt.length;i++){ const settle = (i/txt.length)*total*0.6 + 6;
+      o += (f>settle || txt[i]===" ") ? txt[i] : GLYPHS[(Math.random()*GLYPHS.length)|0]; }
+    node.textContent = o; if(f<total) requestAnimationFrame(step); else node.textContent = txt;
+  };
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){ node.textContent = txt; return; }
+  step();
+}
+function decodeAll(root){ (root||document).querySelectorAll(".card h3, .brand, .big").forEach(n=>{ if(!n.dataset.done){ n.dataset.done=1; decode(n); } }); }
+new MutationObserver(()=>decodeAll()).observe(document.body,{childList:true,subtree:true});
+(function rain(){
+  const c = $("rain"), x = c.getContext("2d"); let W,H,drops=[];
+  const size=()=>{ W=c.width=innerWidth; H=c.height=innerHeight; drops=Array.from({length:Math.min(140,(W*H)/9000|0)},()=>({x:Math.random()*W,y:Math.random()*H,l:8+Math.random()*18,v:6+Math.random()*9})); };
+  size(); addEventListener("resize", size);
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  (function f(){ x.clearRect(0,0,W,H); x.strokeStyle="rgba(150,180,200,.22)"; x.lineWidth=1; x.beginPath();
+    for(const d of drops){ x.moveTo(d.x,d.y); x.lineTo(d.x-1.5,d.y+d.l); d.y+=d.v; d.x-=.3; if(d.y>H){ d.y=-20; d.x=Math.random()*W; } }
+    x.stroke(); requestAnimationFrame(f); })();
+})();
+
+if("speechSynthesis" in window){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+$("today").textContent = new Date().toLocaleDateString([], {weekday:"long", month:"long", day:"numeric"});
+$("greet").textContent = greeting();
+tickClock(); setInterval(tickClock, 15000);
+fillSettings(); checkSetup(); buildTape(); buildQuick(); buildSugg(); renderChat();
+const saved = LS.get(briefKey(), null); if(saved) renderBrief(saved);
+loadScans(); loadSiteWatchlist();
+if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
