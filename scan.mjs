@@ -222,6 +222,7 @@ function bars(j, shiftET) {
   return { bars: out, meta: r.meta || {} };
 }
 const daily = await pool(list.map(x => x.ticker), 8, t => yahoo(t, "1d", "2y", false));
+const weeklyMax = await pool(list.map(x => x.ticker), 8, t => yahoo(t, "1wk", "max", false));   // the stock's whole history
 console.log(`Daily charts: ${daily.filter(Boolean).length}/${list.length}`);
 const idx = {}; for (const t of ["QQQ", "SPY", "DIA", "IWM"]) idx[t] = bars(await yahoo(t, "1d", "2y", false));
 
@@ -382,10 +383,11 @@ function idea(c, a, lv, bz) {
 const ratings = {}, scored = [], details = new Map();
 list.forEach((c, i) => {
   const { bars: d, meta } = bars(daily[i]); const a = analyse(d, meta); if (!a) return;
-  const w = group(d, weekKey), m = group(d, monthKey);
+  const w = group(d, weekKey);
+  const wx = bars(weeklyMax[i]).bars.filter(x => x.l > 0), wAll = wx.length > w.length ? wx : w, m = group(wAll, monthKey);
   const lv = levelsFor(d, w, a), rt = rate(c, a), bz = buzz.get(c.ticker);
   ratings[c.ticker] = [rt.short.label, rt.long.label, rp(a.price), r2(a.last_pct), r2(a.post_pct)];
-  details.set(c.ticker, { c, a, d, w, m, lv, rt });
+  details.set(c.ticker, { c, a, d, w, wAll, m, lv, rt });
   if (a.price < MIN_PRICE || a.avg_vol < MIN_VOLUME) return;
   const major = (rt.short.label === "Strong Buy" && rt.long.label !== "Strong Sell") || (rt.short.label === "Strong Sell" && rt.long.label !== "Strong Buy");
   const er = earningsSoon(c.ticker);
@@ -429,13 +431,13 @@ console.log(`Intraday candles for ${Object.keys(intra).length} featured stocks`)
 /* ======================= 5. WRITE THE DATA ======================= */
 const pack = b => b.map(x => [x.t, rp(x.o), rp(x.h), rp(x.l), rp(x.c), Math.round(x.v)]);
 const dayShift = b => b.map(x => ({ ...x, t: x.t + etOffset(x.t) }));   // daily bars: show NY dates
-for (const [t, { c, a, d, w, m, lv, rt }] of details) {
+for (const [t, { c, a, d, wAll, m, lv, rt }] of details) {
   const news = articles.filter(x => x.tickers.includes(t)).sort((a, b) => (b.time || 0) - (a.time || 0)).slice(0, 10).map(x => ({ title: x.title, source: x.source, link: x.link, time: x.time }));
   await fs.writeFile(path.join(DATA, "c", `${t}.json`), JSON.stringify({
     t, name: c.name, ex: c.ex, sector: c.sector, industry: c.industry, mcapB: c.mcap ? +(c.mcap / 1e9).toFixed(2) : null, at: new Date().toISOString(),
     price: rp(a.price), last_pct: r2(a.last_pct), pm_pct: r2(a.pm_pct), post_pct: r2(a.post_pct), adr: r2(a.adr), rsi: r2(a.rsi), ret1y: r2(a.ret1y), hi52: rp(a.hi52), lo52: rp(a.lo52),
     short: rt.short, long: rt.long, plain: rt.plain, levels: lv, news, buzz: buzz.get(t) || null, earnings: earnings.get(t) || null,
-    d: pack(dayShift(d.slice(-260))), w: pack(dayShift(w.slice(-104))), mo: pack(dayShift(m)),
+    d: pack(dayShift(d.slice(-500))), w: pack(dayShift(wAll)), mo: pack(dayShift(m)), since: wAll[0] ? new Date(wAll[0].t * 1000).getUTCFullYear() : null,
     ...(intra[t] ? { i1: pack(intra[t].i1), i5: pack(intra[t].i5), i60: pack(intra[t].i60) } : {})
   }));
 }
@@ -477,7 +479,32 @@ const out = { scan: mode, date_et: now.date, generated_at: new Date().toISOStrin
     losers: all.filter(x => x.volume >= MIN_VOLUME && x.price >= MIN_PRICE).sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0)).slice(0, 15).map(({ ticker, price, pct, volume }) => ({ ticker, price, pct, volume })),
     active: [...all].sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0)).slice(0, 15).map(({ ticker, price, pct, volume }) => ({ ticker, price, pct, volume }))
   } };
-const news = { generated_at: out.generated_at, sources: [...new Set(articles.map(a => a.source))].length, articles: articles.length, headlines,
+/* ---------- daily summary: one paragraph + the market-moving headlines ---------- */
+const MACRO = [[/\b(Fed|Federal Reserve|Powell|FOMC|rate cuts?|rate hikes?|interest rates?)\b/i, 5], [/\b(inflation|CPI|PPI|PCE|jobs report|payrolls|unemployment|jobless|GDP|recession|retail sales)\b/i, 4],
+  [/\b(tariffs?|trade war|trade deal|sanctions|export controls?)\b/i, 4], [/\b(Treasur(y|ies)|bond yields?|10-year|yields|dollar)\b/i, 3], [/\b(oil|OPEC|crude)\b/i, 2],
+  [/\b(President|Trump|White House|administration|executive order)\b/i, 4], [/\b(shutdown|debt ceiling|stimulus|Congress|Senate|Supreme Court)\b/i, 3], [/\b(war|invasion|ceasefire|missile|attack)\b/i, 3],
+  [/\b(Dow|S&P 500|S&P|Nasdaq|stock market|Wall Street|stocks|futures)\b/i, 1.5], [/\b(sell-?off|plunge|crash|tumble|rally|record high|correction|bear market|bull market)\b/i, 1.5]];
+const macroScore = a => MACRO.reduce((s, [re, w]) => s + (re.test(a.title) ? w : 0), 0);
+const macro = articles.filter(a => !a.pr && a.time).map(a => ({ a, s: macroScore(a) })).filter(x => x.s >= 4)
+  .map(x => ({ ...x, s: x.s + (x.a.major ? 2 : 0) + Math.max(0, 2 - (Date.now() - x.a.time) / 3600e3 / 6) })).sort((x, y) => y.s - x.s);
+const macroTop = []; for (const x of macro) { const k = x.a.title.toLowerCase().split(/\W+/).filter(w => w.length > 4).slice(0, 5).join(" "); if (!macroTop.some(m => m.k === k)) macroTop.push({ k, ...x.a }); if (macroTop.length >= 4) break; }
+function dailySummary() {
+  const q = mq.last_pct, s = ms.last_pct, when = mode === "premarket" ? "In the last session" : "Today";
+  const dir = (q ?? 0) + (s ?? 0) > 0.3 ? "rose" : (q ?? 0) + (s ?? 0) < -0.3 ? "fell" : "were roughly flat";
+  const p = [];
+  // 1) the big picture first: the biggest market-wide news
+  if (macroTop[0]) p.push(`Big picture: “${macroTop[0].title}” (${macroTop[0].source})${macroTop[1] ? `; also “${macroTop[1].title}” (${macroTop[1].source})` : ""}.`);
+  // 2) how the market reacted, 3) the stocks
+  if (q != null && s != null) p.push(`${when}, stocks ${dir}: the Nasdaq (QQQ) ${q >= 0 ? "gained" : "lost"} ${Math.abs(q).toFixed(1)}% and the S&P 500 (SPY) ${s >= 0 ? "gained" : "lost"} ${Math.abs(s).toFixed(1)}%, leaving the Nasdaq in ${/^(uptrend|downtrend)$/.test(mq.trend) ? "a" + (mq.trend === "uptrend" ? "n " : " ") + mq.trend : mq.trend}.`);
+  const bz = buzzList.slice(0, 4).map(b => { const r = rowMap.get(b.ticker); return `${r?.name?.split(/[ ,]/)[0] || b.ticker} (${b.ticker}${r?.pct != null ? ` ${r.pct >= 0 ? "+" : ""}${r.pct.toFixed(1)}%` : ""})`; });
+  if (bz.length) p.push(`Most talked-about: ${bz.join(", ")}.`);
+  const nextEv = econ.filter(e => Date.parse(e.time) > Date.now() && /high/i.test(e.impact)).slice(0, 2).map(e => `${e.title} (${new Date(e.time).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" })} ET)`);
+  const nextEr = [...earnings.entries()].filter(([t, e]) => e.date >= now.date && (rowMap.get(t)?.mcap || 0) >= 50e9).slice(0, 3).map(([t, e]) => `${t} earnings ${e.when === "after close" ? "after the close" : e.when === "before open" ? "before the open" : ""} ${new Date(e.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short" })}`.replace(/\s+/g, " "));
+  if (nextEv.length || nextEr.length) p.push(`Coming up: ${[...nextEv, ...nextEr].join("; ")}.`);
+  p.push(bias === "up" ? "The trend favors buyers going into the next session." : bias === "down" ? "The trend favors sellers going into the next session — be careful chasing bounces." : "The tape is mixed — stick to the cleanest setups.");
+  return p.join(" ");
+}
+const news = { generated_at: out.generated_at, summary: dailySummary(), macro: macroTop.map(({ title, source, link, time }) => ({ title, source, link, time })), sources: [...new Set(articles.map(a => a.source))].length, articles: articles.length, headlines,
   buzz: buzzList.map(b => ({ ticker: b.ticker, name: rowMap.get(b.ticker)?.name || "", score: Math.round(b.score), headlines: b.headlines, sources: b.sources, stocktwits: b.stocktwits, reddit: b.reddit, yahoo: b.yahoo, top: b.top,
     price: rowMap.get(b.ticker)?.price ?? null, pct: rowMap.get(b.ticker)?.pct ?? null, rating: ratings[b.ticker] ? { short: ratings[b.ticker][0], long: ratings[b.ticker][1] } : null })),
   events: econ.sort((a, b) => a.time.localeCompare(b.time)),
