@@ -1,4 +1,4 @@
-name: CIPHER market scan
+name: Tapewise market scan
 
 on:
   schedule:
@@ -16,7 +16,7 @@ on:
         options: [premarket, close]
   push:
     branches: [main]
-    paths: ["index.html", "scan.mjs", "manifest.json", "sw.js"]
+    paths: ["index.html", "scan.mjs", "manifest.json", "sw.js", "robots.txt", "sitemap.xml"]
 
 permissions:
   contents: read
@@ -57,7 +57,7 @@ jobs:
         if: steps.scan.outputs.ran == 'true'
         run: |
           mkdir -p _site
-          cp index.html manifest.json sw.js icon-*.png _site/
+          cp index.html manifest.json sw.js icon-*.png robots.txt sitemap.xml _site/
           cp -r data _site/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
