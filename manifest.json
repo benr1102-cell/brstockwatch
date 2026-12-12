@@ -1,6 +1,6 @@
 {
-  "name": "Tapewise Market Intelligence",
-  "short_name": "Tapewise",
+  "name": "BRStockWatch Market Intelligence",
+  "short_name": "BRStockWatch",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
