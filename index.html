@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tapewise — free stock watching: market news, charts &amp; key levels</title>
-<meta name="description" content="Tapewise is a free stock-watching site: a daily market summary, the biggest stock news, buzz, candlestick charts with EMAs, and important buy/sell levels explained in plain English.">
-<link rel="canonical" href="https://benr1102-cell.github.io/tapewise/">
-<meta property="og:site_name" content="Tapewise">
-<meta property="og:title" content="Tapewise — free stock watching">
+<title>BRStockWatch — free stock watching: market news, charts &amp; key levels</title>
+<meta name="description" content="BRStockWatch is a free stock-watching site: a daily market summary, the biggest stock news, buzz, candlestick charts with EMAs, and important buy/sell levels explained in plain English.">
+<link rel="canonical" href="https://benr1102-cell.github.io/brstockwatch/">
+<meta property="og:site_name" content="BRStockWatch">
+<meta property="og:title" content="BRStockWatch — free stock watching">
 <meta property="og:description" content="Daily market summary, top stock news, charts and the important levels to watch, explained simply.">
-<meta property="og:url" content="https://benr1102-cell.github.io/tapewise/">
+<meta property="og:url" content="https://benr1102-cell.github.io/brstockwatch/">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://benr1102-cell.github.io/tapewise/icon-512.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Tapewise","alternateName":"Tapewise stock watcher","url":"https://benr1102-cell.github.io/tapewise/"}</script>
+<meta property="og:image" content="https://benr1102-cell.github.io/brstockwatch/icon-512.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"BRStockWatch","alternateName":"BR Stock Watch","url":"https://benr1102-cell.github.io/brstockwatch/"}</script>
 <meta name="theme-color" content="#05080d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tapewise">
+<meta name="apple-mobile-web-app-title" content="BRStockWatch">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -52,15 +52,14 @@ a{color:var(--cyan)}
 
 /* header */
 header{display:flex;align-items:center;gap:12px;padding:14px 0 10px}
-.orb{width:46px;height:46px;border-radius:50%;flex:none;position:relative;
-  background:radial-gradient(circle at 50% 50%,#bff3ff 0 10%,#3fd4ff 22%,#0a4a63 48%,transparent 70%);
-  box-shadow:0 0 18px #3fd4ff66, inset 0 0 10px #3fd4ff88}
-.orb::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1.5px solid #3fd4ff55;border-top-color:#3fd4ff;animation:spin 6s linear infinite}
-.orb.busy::after{animation-duration:.9s}
+.orb{width:46px;height:46px;flex:none;position:relative;border-radius:12px}
+.orb .logo{width:46px;height:46px;display:block;filter:drop-shadow(0 0 8px #3fd4ff55)}
+.orb::after{content:"";position:absolute;inset:-4px;border-radius:15px;border:1.5px solid transparent}
+.orb.busy::after{border-color:#3fd4ff55;border-top-color:#3fd4ff;animation:spin .9s linear infinite;border-radius:50%}
 .orb.talk{animation:pulse .5s ease-in-out infinite alternate}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pulse{from{box-shadow:0 0 12px #3fd4ff55}to{box-shadow:0 0 34px #3fd4ffcc}}
-.brand{font-weight:700;letter-spacing:.32em;font-size:17px;color:var(--cyan)}
+.brand{font-weight:700;letter-spacing:.1em;font-size:17px;color:var(--cyan)}
 .sub{color:var(--muted);font-size:12px}
 .status{margin-left:auto;text-align:right;font-size:12px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
@@ -237,9 +236,9 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
 <canvas id="rain"></canvas>
 <div class="wrap">
   <header>
-    <div class="orb" id="orb"></div>
+    <div class="orb" id="orb"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d2a3a"/><stop offset="1" stop-color="#05121b"/></linearGradient><linearGradient id="ar" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3fd4ff"/><stop offset="1" stop-color="#7dffc4"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bg)" stroke="#3fd4ff" stroke-opacity=".55" stroke-width="2"/><g stroke="#3fd4ff" stroke-opacity=".12" stroke-width="1"><path d="M8 20H56M8 32H56M8 44H56"/></g><g stroke-linecap="round"><line x1="15" y1="38" x2="15" y2="52" stroke="#2fe39a" stroke-width="2"/><rect x="11.5" y="41" width="7" height="8" rx="1.5" fill="#2fe39a"/><line x1="26" y1="32" x2="26" y2="48" stroke="#ff5a6a" stroke-width="2"/><rect x="22.5" y="35" width="7" height="9" rx="1.5" fill="#ff5a6a"/><line x1="37" y1="24" x2="37" y2="44" stroke="#2fe39a" stroke-width="2"/><rect x="33.5" y="27" width="7" height="13" rx="1.5" fill="#2fe39a"/><line x1="48" y1="14" x2="48" y2="36" stroke="#2fe39a" stroke-width="2"/><rect x="44.5" y="17" width="7" height="15" rx="1.5" fill="#2fe39a"/></g><path d="M9 47 L22 36 L31 40 L52 15" fill="none" stroke="url(#ar)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 14 L53.5 13.5 L52.5 23" fill="none" stroke="#7dffc4" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <div>
-      <div class="brand scr" data-t="TAPEWISE">TAPEWISE</div>
+      <div class="brand scr" data-t="BRStockWatch">BRStockWatch</div>
       <div class="sub" id="today"></div>
     </div>
     <div class="status"><div id="mkt"></div><div class="muted mono" id="clock"></div></div>
@@ -333,7 +332,7 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
     </div>
     <div class="card"><div class="row" style="justify-content:space-between"><h3>Switch stock</h3><span class="small muted">tap to load its chart</span></div>
       <div class="row" id="swTabs" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"></div><div id="swList" style="max-height:420px;overflow-y:auto"></div></div>
-    <div class="card case" id="meterCard"><h3 id="symHead">Tapewise meter</h3><div id="meterBody" class="muted small">—</div></div>
+    <div class="card case" id="meterCard"><h3 id="symHead">BRStockWatch meter</h3><div id="meterBody" class="muted small">—</div></div>
     <div class="card case"><h3 id="lvHead">⚠️ Important levels to watch out for</h3><div class="small muted" style="margin-bottom:4px">Where buyers (support) or sellers (resistance) have shown up before. Heavy = many touches or a weekly/yearly level.</div><div id="levelsList"><div class="muted small">—</div></div></div>
     <div class="card" style="padding:0;border:0;background:none"><div class="sec-h" style="margin:4px 2px 6px">Live chart (TradingView · every timeframe · after-hours)</div><div id="chartBox"></div>
       <div class="tip">Real-time. Tap the session button (clock / “ETH”) at the bottom-right of the chart to include pre-market and after-hours.</div></div>
@@ -344,7 +343,7 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
     <div class="card"><h3>What this company does</h3><div id="tvProfile" class="tvbox" style="height:380px"></div></div>
     <div class="card"><h3>Key numbers</h3><div class="small muted" style="margin-bottom:6px">P/E = how many years of profit you pay for · Market cap = what the whole company is worth · EPS = profit per share.</div><div id="tvFin" class="tvbox" style="height:460px"></div></div>
     <div class="card"><h3>Today's setup</h3><div id="symQuote" class="muted small">—</div></div>
-    <button class="btn full" id="askAboutSym">Ask Tapewise about this stock →</button>
+    <button class="btn full" id="askAboutSym">Ask BRStockWatch about this stock →</button>
   </section>
 
   <!-- ASK -->
@@ -355,7 +354,7 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
     <div id="chatLog"></div>
     <div class="chatbar">
       <button class="mic" id="mic" title="Speak">🎙</button>
-      <textarea id="chatIn" placeholder="Ask Tapewise anything…" rows="1"></textarea>
+      <textarea id="chatIn" placeholder="Ask BRStockWatch anything…" rows="1"></textarea>
       <button class="send" id="send">↑</button>
     </div>
   </section>
@@ -365,7 +364,7 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
     <div class="card">
       <h3>Optional extras</h3>
       <div class="muted small">Everything above works free with no keys. These are optional: an Anthropic key (paid) unlocks the voice assistant and live AI rundowns; free Finnhub / Alpha Vantage keys add live quotes and headlines. Keys stay on this phone.</div>
-      <label>Anthropic API key (Tapewise's brain) — <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">get one</a></label>
+      <label>Anthropic API key (BRStockWatch's brain) — <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">get one</a></label>
       <input id="kAnthropic" type="password" placeholder="sk-ant-…" autocomplete="off">
       <label>Finnhub API key (quotes, news, earnings) — <a href="https://finnhub.io/register" target="_blank" rel="noopener">free</a></label>
       <input id="kFinnhub" type="password" placeholder="Finnhub token" autocomplete="off">
@@ -380,12 +379,12 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
       <div class="row"><input type="file" id="tvFile" accept=".txt,text/plain" style="padding:8px"></div>
       <textarea id="tvPaste" rows="2" placeholder="NASDAQ:PLTR,NASDAQ:AAPL,…" style="margin-top:8px"></textarea>
       <button class="btn full" style="margin-top:8px" id="tvImport">Import watchlist</button>
-      <label>What should Tapewise call you?</label>
+      <label>What should BRStockWatch call you?</label>
       <input id="pName" placeholder="sir">
       <label>Claude model</label>
       <input id="pModel" class="mono">
       <div class="toggle"><span>Live web search (premarket movers, buzz)</span><input type="checkbox" id="pWeb"></div>
-      <div class="toggle"><span>Tapewise speaks answers out loud</span><input type="checkbox" id="pVoice"></div>
+      <div class="toggle"><span>BRStockWatch speaks answers out loud</span><input type="checkbox" id="pVoice"></div>
       <label>Voice</label>
       <select id="pVoiceName"></select>
       <button class="btn full" style="margin-top:14px" id="saveSet">Save</button>
@@ -395,7 +394,7 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
       <h3>Data</h3>
       <button class="btn full" id="clearCache">Clear saved briefings & chat</button>
     </div>
-    <div class="disc">Tapewise gives market commentary generated by AI from public data. It can be wrong, data can be delayed, and nothing here is financial advice. You make your own trades.</div>
+    <div class="disc">BRStockWatch gives market commentary generated by AI from public data. It can be wrong, data can be delayed, and nothing here is financial advice. You make your own trades.</div>
   </section>
 
   <div class="disc">AI-generated analysis · not financial advice · data may be delayed</div>
@@ -550,7 +549,7 @@ async function claude({system, messages, maxTokens=3000, web=S.web, webUses=5, o
 }
 function extractJSON(t){
   const a = t.indexOf("{"), b = t.lastIndexOf("}");
-  if(a<0||b<a) throw new Error("Tapewise didn't return a readable briefing. Try again.");
+  if(a<0||b<a) throw new Error("BRStockWatch didn't return a readable briefing. Try again.");
   return JSON.parse(t.slice(a,b+1));
 }
 
@@ -607,8 +606,8 @@ async function runBriefing(){
     }
     if(KEYS.av){ status("Scanning top gainers & losers…"); try{ data.movers = await avMovers(false); }catch(e){ data.movers_error = String(e.message); } }
 
-    status(S.web ? "Tapewise is researching premarket action and buzz…" : "Tapewise is analysing…");
-    const system = `You are Tapewise, a sharp, calm, slightly witty market-intelligence assistant for an active US day trader. You address the user as "${S.name||"sir"}".
+    status(S.web ? "BRStockWatch is researching premarket action and buzz…" : "BRStockWatch is analysing…");
+    const system = `You are BRStockWatch, a sharp, calm, slightly witty market-intelligence assistant for an active US day trader. You address the user as "${S.name||"sir"}".
 Your job: a SHORT, punchy rundown focused on the Nasdaq (NDX/QQQ), the US dollar (DXY), and the stocks with the most buzz — above all, ANYTHING THAT COULD MAKE A STOCK VOLATILE in the next session or days.
 Volatility triggers to hunt for: earnings (before open / after close), guidance changes, FDA/regulatory/legal rulings, macro releases (CPI, PPI, jobs, FOMC, Fed speakers, Treasury auctions), options expiration and big open interest, unusual options activity, high short interest / squeeze setups, analyst up/downgrades and price-target changes, index rebalances, lock-up expiries, secondary offerings, M&A rumors, insider buying/selling, CEO news, product launches, gaps and premarket volume spikes, social-media/retail buzz.
 All times must be US Eastern (ET). If the market is closed (weekend/evening), frame the rundown for the NEXT trading session.
@@ -627,7 +626,7 @@ Rules:
  "volatility_radar": [{"ticker":"","trigger":"earnings|macro|fda|legal|options|short squeeze|analyst|offering|m&a|news|social buzz|other","when":"day + time ET","detail":"what is happening and why it can move the stock","expected_move":"e.g. ±6% (options-implied if known, else your estimate, say which)","bias":"up|down|either"}],
  "catalysts_today": [{"time":"e.g. Mon 8:30 ET","event":"","impact":"short"}],
  "watchlist": [{"ticker":"","bias":"bullish|bearish|neutral","take":"one sentence"}],
- "spoken": "a 30-45 second spoken version in Tapewise's voice, plain sentences, no symbols or tickers spelled with $"}
+ "spoken": "a 30-45 second spoken version in BRStockWatch's voice, plain sentences, no symbols or tickers spelled with $"}
 Give 5-8 volatility_radar entries (watchlist names first if they have a trigger, then the most-talked-about names market-wide), 3-5 bullish and 3-5 bearish names, prioritising liquid stocks with real news/volume. Cover every watchlist ticker in "watchlist".`;
     const text = await claude({ system, messages:[{role:"user", content:"DATA:\n"+JSON.stringify(data)+"\n\nWrite today's rundown."}], maxTokens:4000, webUses:6, onStatus:status });
     const brief = extractJSON(text);
@@ -949,9 +948,9 @@ function meterChips(p){
   return rtBadges(p.short.label, p.long.label, p.ticker);
 }
 async function renderMeters(sym){
-  const body = $("meterBody"); $("symHead").textContent = `Tapewise meter · ${sym}`;
+  const body = $("meterBody"); $("symHead").textContent = `BRStockWatch meter · ${sym}`;
   const r = await loadStock(sym);
-  if(!r || !r.short){ body.replaceChildren(el("div",{class:"small muted",text:`Tapewise rates every Nasdaq stock plus the biggest NYSE/AMEX names each scan, and ${sym} isn't in the set. Use TradingView's rating below — it covers every stock.`})); $("extHours").replaceChildren(); return; }
+  if(!r || !r.short){ body.replaceChildren(el("div",{class:"small muted",text:`BRStockWatch rates every Nasdaq stock plus the biggest NYSE/AMEX names each scan, and ${sym} isn't in the set. Use TradingView's rating below — it covers every stock.`})); $("extHours").replaceChildren(); return; }
   $("extHours").replaceChildren(...(r.post_pct!=null && Math.abs(r.post_pct)>=0.01 ? [el("span",{class:pctCls(r.post_pct),text:`After-hours at last scan: ${sign(r.post_pct)}`})] : []),
     ...(r.pm_pct!=null && Math.abs(r.pm_pct)>=0.01 ? [el("span",{class:pctCls(r.pm_pct),style:"margin-left:10px",text:`Pre-market at last scan: ${sign(r.pm_pct)}`})] : []));
   body.replaceChildren(
@@ -1441,7 +1440,7 @@ function findTickers(text){
   return [...set].slice(0,4);
 }
 function addMsg(role, text){
-  const m = role==="user" ? el("div",{class:"msg me",text}) : el("div",{class:"msg ai"}, el("div",{class:"who",text:"TAPEWISE"}), el("div",{text}));
+  const m = role==="user" ? el("div",{class:"msg me",text}) : el("div",{class:"msg ai"}, el("div",{class:"who",text:"BRSTOCKWATCH"}), el("div",{text}));
   $("chatLog").append(m); m.scrollIntoView({behavior:"smooth",block:"end"}); return m;
 }
 function renderChat(){ $("chatLog").replaceChildren(); if(!chat.length) addMsg("assistant", `${greeting()} Ask me about any stock, the Nasdaq, or what's moving. Tap the mic to talk.`); for(const m of chat) addMsg(m.role, m.content); }
@@ -1450,7 +1449,7 @@ async function ask(q){
   stopSpeaking(); show("ask");
   $("chatIn").value = ""; addMsg("user", q);
   const pending = el("div",{class:"loading"}, el("div",{class:"spinner"}), el("span",{text:"Thinking…"}));
-  const bubble = el("div",{class:"msg ai"}, el("div",{class:"who",text:"TAPEWISE"}), pending);
+  const bubble = el("div",{class:"msg ai"}, el("div",{class:"who",text:"BRSTOCKWATCH"}), pending);
   $("chatLog").append(bubble); bubble.scrollIntoView({behavior:"smooth",block:"end"});
   setBusy(true);
   try{
@@ -1465,7 +1464,7 @@ async function ask(q){
     if(currentScan){ const {spoken, movers, indexes, ...sc} = currentScan; ctx.latest_scan = sc; }
     const brief = LS.get(briefKey(), null);
     if(brief){ const {spoken, _data, ...b} = brief; ctx.todays_briefing = b; }
-    const system = `You are Tapewise, a calm, sharp, slightly witty AI market assistant for an active US day trader. Address the user as "${S.name||"sir"}".
+    const system = `You are BRStockWatch, a calm, sharp, slightly witty AI market assistant for an active US day trader. Address the user as "${S.name||"sir"}".
 It is ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})} ET; market state: ${marketState().label}.
 Answer conversationally and briefly (usually 2-6 sentences) in plain text — no markdown, no bullet symbols, no tables — because answers may be read aloud.
 Use the CONTEXT data and, when helpful, web search for the latest news. Pay special attention to anything that could make a stock volatile (earnings, macro data, options expiry, short interest, analyst actions, legal/regulatory news, social buzz). Give all times in US Eastern (ET). When giving a view on a stock: say the likely direction, the catalyst/why, key levels if known, confidence, and what would prove you wrong. Be honest about uncertainty; never invent prices. This is commentary, not personal financial advice; don't size positions for the user.
@@ -1473,7 +1472,7 @@ CONTEXT: ${JSON.stringify(ctx)}`;
     const history = chat.slice(-10).concat([{role:"user", content:q}]);
     const text = await claude({ system, messages:history, maxTokens:1200, webUses:3, onStatus:t=>pending.lastChild.textContent=t });
     const clean = text.replace(/\*\*/g,"").replace(/^#+\s*/gm,"") || "I couldn't come up with an answer to that one.";
-    bubble.replaceChildren(el("div",{class:"who",text:"TAPEWISE"}), el("div",{text:clean}));
+    bubble.replaceChildren(el("div",{class:"who",text:"BRSTOCKWATCH"}), el("div",{text:clean}));
     if(tks.length===1) bubble.append(el("button",{class:"go small",style:"margin-top:8px;color:var(--cyan)",text:`Show ${tks[0]} chart →`,onclick:()=>openChart(tks[0])}));
     chat.push({role:"user",content:q},{role:"assistant",content:clean});
     chat = chat.slice(-30); LS.set("chat."+etNow().date, chat);
