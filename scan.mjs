@@ -330,6 +330,14 @@ await fs.writeFile(path.join(DATA, "ratings.json"), JSON.stringify({ date_et: no
 // every listed US stock, biggest first, for the search box
 const allSyms = rows.map(x => [String(x.symbol || "").trim().replace("/", "-"), String(x.name || "").replace(/ (Common Stock|Ordinary Shares|Class [A-C] Common Stock|American Depositary Shares).*$/i, "").slice(0, 48), num(x.marketCap) ? +(num(x.marketCap) / 1e9).toFixed(2) : 0])
   .filter(x => x[0] && !/[\^~ ]/.test(x[0])).sort((a, b) => b[2] - a[2]);
+// which exchange each stock trades on (TradingView's rating gauges need it, e.g. NASDAQ:AAPL)
+const exMap = {};
+for (const ex of ["NASDAQ", "NYSE", "AMEX"]) {
+  const ej = await getJSON(`https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=25&download=true&exchange=${ex.toLowerCase()}`);
+  for (const x of ej?.data?.rows || []) exMap[String(x.symbol || "").trim().replace("/", "-")] = ex;
+}
+for (const r of allSyms) r.push(exMap[r[0]] || "");
+console.log(`Exchanges known for ${Object.keys(exMap).length} symbols`);
 await fs.writeFile(path.join(DATA, "symbols.json"), JSON.stringify(allSyms));
 await fs.writeFile(path.join(DATA, `${mode}.json`), JSON.stringify(out));
 await fs.writeFile(path.join(DATA, "history", `${now.date}-${mode}.json`), JSON.stringify(out));
