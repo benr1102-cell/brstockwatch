@@ -182,6 +182,10 @@ tr.click{cursor:pointer}
 .drawcv{position:absolute;left:0;top:0;z-index:4;pointer-events:none;touch-action:none}
 .drawcv.active{pointer-events:auto;cursor:crosshair}
 .tooltip-hint{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);z-index:6;background:#3b3020e6;color:#fff;font-size:12px;padding:5px 10px;border-radius:8px;pointer-events:none}
+.rtwrap{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px}
+.rtb{margin-left:0;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:4px}
+.rtb .q{opacity:.7;font-weight:400}
+.whybub{position:fixed;z-index:60;background:#0f1924;border:1px solid #2b4a63;border-radius:14px;padding:12px 14px;box-shadow:0 12px 34px #000c;color:var(--text);font-size:14px}
 .ev{display:grid;grid-template-columns:84px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid #132130;font-size:13.5px}
 .ev:last-child{border-bottom:0}
 nav{position:fixed;left:0;right:0;bottom:0;padding-bottom:var(--safe-b);background:#060b12ee;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:10}
@@ -845,9 +849,8 @@ function meterBox(title, r){
   return el("div",{class:"meter"}, el("div",{class:"t",text:title}), gauge(r.label, r.score), el("div",{class:`l ${LCLS[i]}`,text:r.label}));
 }
 function meterChips(p){
-  if(!p.short) return null; const c = l => LCLS[lblIdx(l)];
-  return el("div",{class:"mchips"}, el("span",{class:"chip"}, "Short term: ", el("b",{class:c(p.short.label),text:p.short.label})),
-    el("span",{class:"chip"}, "Long term: ", el("b",{class:c(p.long.label),text:p.long.label})));
+  if(!p.short) return null;
+  return rtBadges(p.short.label, p.long.label, p.ticker);
 }
 async function renderMeters(sym){
   const body = $("meterBody"); $("symHead").textContent = `Cipher meter · ${sym}`;
@@ -895,7 +898,7 @@ async function loadNews(){
     return el("div",{class:"buzzrow",onclick:()=>openChart(b.ticker)},
       el("div",{class:"rk",text:String(i+1)}),
       el("div",null, el("div",null, el("b",{class:"mono",text:b.ticker+" "}), el("span",{class:"small muted",text:(b.name||"").slice(0,32)})),
-        el("div",{class:"small muted",text:where}), b.rating ? rtBadges(b.rating.short, b.rating.long) : null, el("div",{class:"bar",style:`width:${Math.round(b.score/mx*100)}%`}),
+        el("div",{class:"small muted",text:where}), b.rating ? rtBadges(b.rating.short, b.rating.long, b.ticker) : null, el("div",{class:"bar",style:`width:${Math.round(b.score/mx*100)}%`}),
         b.top?.[0] ? el("div",{class:"small",style:"margin-top:4px;color:#a9bccb",text:"“"+b.top[0]+"”"}) : null),
       el("div",{style:"text-align:right"}, el("div",{class:"mono",text:b.price!=null?"$"+fmt(b.price):""}), el("div",{class:`small ${pctCls(b.pct)}`,text:b.pct!=null?sign(b.pct):""}),
         null));
@@ -915,11 +918,36 @@ async function loadNews(){
 
 /* ============ RATING BADGES + STOCK SWITCHER ============ */
 const SHORTL = l => ({ "Strong Buy":"Strong Buy", "Buy":"Buy", "Medium (hold)":"Hold", "Sell":"Sell", "Strong Sell":"Strong Sell" })[l] || l;
-function rtBadges(s, l){
+function rtBadges(s, l, t){
   if(!s && !l) return null;
-  return el("div",{style:"margin-top:3px;white-space:nowrap"},
-    s ? el("span",{class:`rt ${LCLS[lblIdx(s)]}`,text:`S: ${SHORTL(s)}`}) : null, l ? el("span",{class:`rt ${LCLS[lblIdx(l)]}`,text:`L: ${SHORTL(l)}`}) : null);
+  const b = (lab, kind, name) => el("button",{class:`rt rtb ${LCLS[lblIdx(lab)]}`,title:`Why ${name.toLowerCase()}: ${lab}?`,
+    onclick:e=>{ e.stopPropagation(); e.preventDefault(); if(t) showWhy(t, kind, e.currentTarget); }}, `${name}: ${SHORTL(lab)}`, t ? el("span",{class:"q",text:"ⓘ"}) : null);
+  return el("div",{class:"rtwrap"}, s ? b(s,"short","Short term") : null, l ? b(l,"long","Long term") : null);
 }
+/* ---------- "why?" bubble for a short- or long-term rating ---------- */
+function closeWhy(){ document.querySelector(".whybub")?.remove(); }
+async function showWhy(t, kind, anchor){
+  closeWhy();
+  const bub = el("div",{class:"whybub",onclick:e=>e.stopPropagation()}, el("div",{class:"small muted",text:"Loading…"}));
+  document.body.append(bub);
+  const place = () => { const r = anchor.getBoundingClientRect(), w = Math.min(330, innerWidth-16), left = Math.max(8, Math.min(innerWidth-w-8, r.left + r.width/2 - w/2));
+    bub.style.width = w+"px"; bub.style.left = left+"px";
+    const below = r.bottom + 8, h = bub.offsetHeight; bub.style.top = (below + h > innerHeight - 70 ? Math.max(8, r.top - h - 8) : below) + "px"; };
+  place();
+  const st = await loadStock(t), r = st?.[kind];
+  if(!document.body.contains(bub)) return;
+  const name = kind==="short" ? "Short term" : "Long term", span = kind==="short" ? "next few days to weeks" : "months to years";
+  bub.replaceChildren(
+    el("div",{class:"row",style:"justify-content:space-between;align-items:flex-start"},
+      el("div",null, el("div",{class:"small muted",text:`${t} · ${name} (${span})`}), el("div",{class:`l ${LCLS[lblIdx(r?.label)]}`,style:"font-weight:800;font-size:17px",text:r?.label||"No rating"})),
+      el("button",{class:"chip",text:"✕",onclick:closeWhy})),
+    r ? el("ul",{class:"why2",style:"margin-top:6px"}, ...r.reasons.slice(0,4).map(x=>el("li",{text:x}))) : el("div",{class:"small muted",text:"No details saved for this stock yet."}),
+    r && st.plain ? el("div",{class:"small",style:"margin-top:6px;color:#a9bccb",text: st.plain[4] || ""}) : null,
+    el("button",{class:"go small",style:"margin-top:6px",text:"Open the full meter →",onclick:()=>{ closeWhy(); openChart(t); setTimeout(()=>$("meterCard")?.scrollIntoView({behavior:"smooth",block:"start"}), 600); }}));
+  place();
+}
+document.addEventListener("click", closeWhy);
+addEventListener("scroll", closeWhy, { passive:true });
 let SW_KIND = "plays";
 const SW_TABS = [["plays","Top plays"],["buzz","🔥 Buzz"],["gainers","Gainers"],["losers","Losers"],["active","Most active"]];
 function swItems(kind){
@@ -933,7 +961,7 @@ function renderSwitcher(){
   $("swTabs").replaceChildren(...SW_TABS.map(([k,l])=>el("button",{class:"chip"+(k===SW_KIND?" tag-neu":""),text:l,onclick:()=>{ SW_KIND=k; renderSwitcher(); }})));
   const items = swItems(SW_KIND);
   $("swList").replaceChildren(...(items.length ? items.map(x=>el("div",{class:"swrow"+(x.t===currentSym?" on":""),onclick:()=>switchTo(x.t)},
-    el("b",{class:"mono",text:x.t}), el("div",{style:"min-width:0"}, el("div",{class:"small muted",style:"overflow:hidden;white-space:nowrap;text-overflow:ellipsis",text:x.n||""}), rtBadges(x.s,x.l)),
+    el("b",{class:"mono",text:x.t}), el("div",{style:"min-width:0"}, el("div",{class:"small muted",style:"overflow:hidden;white-space:nowrap;text-overflow:ellipsis",text:x.n||""}), rtBadges(x.s,x.l,x.t)),
     el("div",{style:"text-align:right"}, el("div",{class:"mono small",text:x.price!=null?"$"+fmt(x.price):""}), el("div",{class:`small ${pctCls(x.pct)}`,text:x.pct!=null?sign(x.pct):""}))))
     : [el("div",{class:"muted small",text:"List appears after the first scan."})]));
 }
