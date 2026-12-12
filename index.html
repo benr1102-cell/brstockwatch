@@ -164,6 +164,12 @@ tr.click{cursor:pointer}
 .lvl .p{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:15px}
 .lvl .k{font-size:10.5px;font-weight:800;letter-spacing:.08em}
 .lvl .w{grid-column:1/-1;font-size:13px;color:#b8c8d6}
+.sum{font-size:15.5px;line-height:1.55;margin:0}
+.mac{display:block;text-decoration:none;color:var(--text);font-size:13.5px;padding:7px 0 0;border-top:1px solid #132130;margin-top:8px}
+.rt{display:inline-block;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:6px;margin-left:4px;background:#0b141e;border:1px solid var(--line)}
+.swrow{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;padding:9px 8px;border-radius:10px;cursor:pointer;border-bottom:1px solid #132130}
+.swrow.on{background:#0f2a3a;border-color:#1f5873}
+.navbtn{font-size:16px;font-weight:800;padding:4px 10px}
 .ev{display:grid;grid-template-columns:84px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid #132130;font-size:13.5px}
 .ev:last-child{border-bottom:0}
 nav{position:fixed;left:0;right:0;bottom:0;padding-bottom:var(--safe-b);background:#060b12ee;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:10}
@@ -202,6 +208,8 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
   <!-- BRIEFING -->
   <section id="s-brief" class="on">
     <div id="setupNotice"></div>
+    <div class="card case"><div class="row" style="justify-content:space-between"><h3>📰 Today in one paragraph</h3><button class="chip" id="speakSum">🔊 Read it</button></div>
+      <p class="sum" id="sumText">Loading…</p><div id="macroList"></div></div>
     <div class="card"><div class="row" style="justify-content:space-between"><h3>Top stories</h3><span class="small muted" id="newsMeta"></span></div>
       <div id="newsList"><div class="muted small">Loading the news…</div></div>
       <button class="btn full" id="moreNews" style="margin-top:8px;display:none">Show more headlines</button></div>
@@ -255,14 +263,14 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
 
   <!-- STOCK PAGE -->
   <section id="s-chart">
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0" id="chartQuick"></div>
+    <div id="chartQuick" style="display:none"></div>
     <div class="card" style="padding:6px"><div id="tvInfo" class="tvbox" style="min-height:120px"></div>
       <div id="extHours" class="small" style="padding:0 8px 4px"></div></div>
     <div class="card"><div class="row" style="justify-content:space-between"><h3 id="newsHead">Latest news</h3><a class="small" id="moreSymNews" target="_blank" rel="noopener">More news ↗</a></div>
       <div class="news" id="symNews"><div class="muted small">—</div></div></div>
-    <div class="card" style="padding:10px">
+    <div class="card" style="padding:10px;scroll-margin-top:70px" id="lwcCard">
       <div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0" id="lwcHead">Levels chart</h3>
-        <div class="row" style="gap:6px"><button class="chip" id="lvlToggle">Levels: on</button><button class="chip" id="colorBtn">🎨 Colors</button></div></div>
+        <div class="row" style="gap:6px"><button class="chip navbtn" id="prevSym" title="Previous stock">◀</button><button class="chip navbtn" id="nextSym" title="Next stock">▶</button><button class="chip" id="lvlToggle">Levels: on</button><button class="chip" id="colorBtn">🎨 Colors</button></div></div>
       <div class="tfbar" id="tfbar"></div>
       <div id="lwc"></div>
       <div class="legend" id="legend"></div>
@@ -271,8 +279,10 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
         <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap" id="presetRow"></div>
       </div>
     </div>
-    <div class="card case"><h3>Key price levels</h3><div class="small muted" style="margin-bottom:4px">Where buyers (support) or sellers (resistance) have shown up before. Heavy = many touches or a weekly/yearly level.</div><div id="levelsList"><div class="muted small">—</div></div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h3>Switch stock</h3><span class="small muted">tap to load its chart</span></div>
+      <div class="row" id="swTabs" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"></div><div id="swList" style="max-height:420px;overflow-y:auto"></div></div>
     <div class="card case" id="meterCard"><h3 id="symHead">Cipher meter</h3><div id="meterBody" class="muted small">—</div></div>
+    <div class="card case"><h3>Key price levels</h3><div class="small muted" style="margin-bottom:4px">Where buyers (support) or sellers (resistance) have shown up before. Heavy = many touches or a weekly/yearly level.</div><div id="levelsList"><div class="muted small">—</div></div></div>
     <div class="card" style="padding:0;border:0;background:none"><div class="sec-h" style="margin:4px 2px 6px">Live chart (TradingView · every timeframe · after-hours)</div><div id="chartBox"></div>
       <div class="tip">Real-time. Tap the session button (clock / “ETH”) at the bottom-right of the chart to include pre-market and after-hours.</div></div>
     <div class="card"><h3>TradingView rating</h3>
@@ -853,6 +863,8 @@ function headlineEl(h){
 }
 async function loadNews(){
   try{ const r = await fetch(`data/news.json?t=${Date.now()}`,{cache:"no-store"}); if(!r.ok) throw 0; NEWS = await r.json(); }catch(e){ $("newsList").replaceChildren(el("div",{class:"muted small",text:"News appears after the first scan."})); return; }
+  $("sumText").textContent = NEWS.summary || "Summary appears after the next scan.";
+  $("macroList").replaceChildren(...(NEWS.macro||[]).slice(0,3).map(m=>el("a",{class:"mac",href:safeUrl(m.link)||"#",target:"_blank",rel:"noopener"}, "🌐 ", m.title, el("span",{class:"small muted",text:`  · ${m.source||""} · ${ago(m.time)}`}))));
   $("newsMeta").textContent = `${NEWS.articles} articles · ${NEWS.sources} sources · ${ago(Date.parse(NEWS.generated_at))}`;
   let n = 12; const drawN = () => { $("newsList").replaceChildren(...NEWS.headlines.slice(0,n).map(headlineEl)); $("moreNews").style.display = NEWS.headlines.length>n ? "" : "none"; };
   $("moreNews").onclick = () => { n += 20; drawN(); }; drawN();
@@ -862,10 +874,10 @@ async function loadNews(){
     return el("div",{class:"buzzrow",onclick:()=>openChart(b.ticker)},
       el("div",{class:"rk",text:String(i+1)}),
       el("div",null, el("div",null, el("b",{class:"mono",text:b.ticker+" "}), el("span",{class:"small muted",text:(b.name||"").slice(0,32)})),
-        el("div",{class:"small muted",text:where}), el("div",{class:"bar",style:`width:${Math.round(b.score/mx*100)}%`}),
+        el("div",{class:"small muted",text:where}), b.rating ? rtBadges(b.rating.short, b.rating.long) : null, el("div",{class:"bar",style:`width:${Math.round(b.score/mx*100)}%`}),
         b.top?.[0] ? el("div",{class:"small",style:"margin-top:4px;color:#a9bccb",text:"“"+b.top[0]+"”"}) : null),
       el("div",{style:"text-align:right"}, el("div",{class:"mono",text:b.price!=null?"$"+fmt(b.price):""}), el("div",{class:`small ${pctCls(b.pct)}`,text:b.pct!=null?sign(b.pct):""}),
-        b.rating ? el("div",{class:`small ${LCLS[lblIdx(b.rating.short)]}`,text:b.rating.short}) : null));
+        null));
   }));
   const evs = [];
   for(const e of NEWS.events||[]){ const d = new Date(e.time); if(d < Date.now()-3*3600e3) continue;
@@ -880,19 +892,47 @@ async function loadNews(){
   buildTape();
 }
 
+/* ============ RATING BADGES + STOCK SWITCHER ============ */
+const SHORTL = l => ({ "Strong Buy":"Strong Buy", "Buy":"Buy", "Medium (hold)":"Hold", "Sell":"Sell", "Strong Sell":"Strong Sell" })[l] || l;
+function rtBadges(s, l){
+  if(!s && !l) return null;
+  return el("div",{style:"margin-top:3px;white-space:nowrap"},
+    s ? el("span",{class:`rt ${LCLS[lblIdx(s)]}`,text:`S: ${SHORTL(s)}`}) : null, l ? el("span",{class:`rt ${LCLS[lblIdx(l)]}`,text:`L: ${SHORTL(l)}`}) : null);
+}
+let SW_KIND = "plays";
+const SW_TABS = [["plays","Top plays"],["buzz","🔥 Buzz"],["gainers","Gainers"],["losers","Losers"],["active","Most active"]];
+function swItems(kind){
+  const R = RATINGS || {}, rt = t => R[t] ? { s:R[t][0], l:R[t][1] } : {};
+  if(kind==="plays") return (currentScan?.picks||[]).map(p=>({ t:p.ticker, n:p.name, price:p.price, pct:p.last_pct, s:p.short?.label, l:p.long?.label }));
+  if(kind==="buzz") return (NEWS?.buzz||[]).map(b=>({ t:b.ticker, n:b.name, price:b.price, pct:b.pct, s:b.rating?.short, l:b.rating?.long }));
+  return (currentScan?.movers?.[kind]||[]).map(m=>({ t:m.ticker, n:((SYMS||[]).find(r=>r[0]===m.ticker)||[])[1]||"", price:m.price, pct:m.pct, ...rt(m.ticker) }));
+}
+function renderSwitcher(){
+  if(!$("swList")) return;
+  $("swTabs").replaceChildren(...SW_TABS.map(([k,l])=>el("button",{class:"chip"+(k===SW_KIND?" tag-neu":""),text:l,onclick:()=>{ SW_KIND=k; renderSwitcher(); }})));
+  const items = swItems(SW_KIND);
+  $("swList").replaceChildren(...(items.length ? items.map(x=>el("div",{class:"swrow"+(x.t===currentSym?" on":""),onclick:()=>switchTo(x.t)},
+    el("b",{class:"mono",text:x.t}), el("div",{style:"min-width:0"}, el("div",{class:"small muted",style:"overflow:hidden;white-space:nowrap;text-overflow:ellipsis",text:x.n||""}), rtBadges(x.s,x.l)),
+    el("div",{style:"text-align:right"}, el("div",{class:"mono small",text:x.price!=null?"$"+fmt(x.price):""}), el("div",{class:`small ${pctCls(x.pct)}`,text:x.pct!=null?sign(x.pct):""}))))
+    : [el("div",{class:"muted small",text:"List appears after the first scan."})]));
+}
+function switchTo(t){ openChart(t); requestAnimationFrame(()=>$("lwcCard").scrollIntoView({behavior:"smooth",block:"start"})); }
+function stepSym(d){ const items = swItems(SW_KIND); if(!items.length) return; let i = items.findIndex(x=>x.t===currentSym); i = i<0 ? 0 : (i+d+items.length)%items.length; switchTo(items[i].t); }
+
 /* ============ STOCK FILES ============ */
 const STOCK = {};
 async function loadStock(sym){ if(sym in STOCK) return STOCK[sym]; try{ const r = await fetch(`data/c/${encodeURIComponent(sym)}.json?t=${(currentScan?.generated_at||"")}`); STOCK[sym] = r.ok ? await r.json() : null; }catch(e){ STOCK[sym] = null; } return STOCK[sym]; }
 
 /* ============ LEVELS CHART (Lightweight Charts by TradingView, open source) ============ */
-const TFS = [["M","mo"],["W","w"],["D","d"],["4H","4h"],["1H","i60"],["15","15"],["10","10"],["5","i5"],["3","3"],["2","2"],["1","i1"]];
+const TFS = [["ALL","mo"],["M","mo"],["W","w"],["D","d"],["4H","4h"],["1H","i60"],["15","15"],["10","10"],["5","i5"],["3","3"],["2","2"],["1","i1"]];
 const PRESETS = {
+  "Beige": { up:"#2e7d4f", down:"#a63d3d", ema8:"#c27c0e", ema20:"#2a6f97", ema50:"#6b4c9a", bg:"#f3ead8", grid:"#e6dbc4", text:"#5b4a33", res:"#a63d3d", sup:"#2e7d4f", day:"#b07a1f" },
   "Cipher": { up:"#2fe39a", down:"#ff3b4f", ema8:"#ffc35a", ema20:"#3fd4ff", ema50:"#c9a7ff", bg:"#05080d", grid:"#122030", res:"#ff6b7d", sup:"#2fe39a", day:"#ffc35a" },
   "TradingView": { up:"#089981", down:"#f23645", ema8:"#ff9800", ema20:"#2962ff", ema50:"#9c27b0", bg:"#131722", grid:"#1e222d", res:"#f23645", sup:"#089981", day:"#ff9800" },
   "Mono": { up:"#e6edf3", down:"#5c6b7a", ema8:"#ffd166", ema20:"#8ecae6", ema50:"#bdb2ff", bg:"#000000", grid:"#161616", res:"#ff8fab", sup:"#95d5b2", day:"#ffd166" },
 };
-const CNAMES = { up:"Up candle", down:"Down candle", ema8:"EMA 8", ema20:"EMA 20", ema50:"EMA 50", bg:"Background", grid:"Grid", res:"Resistance", sup:"Support", day:"Prev-day levels" };
-let COL = Object.assign({}, PRESETS.Cipher, LS.get("chartColors", {}));
+const CNAMES = { text:"Text", up:"Up candle", down:"Down candle", ema8:"EMA 8", ema20:"EMA 20", ema50:"EMA 50", bg:"Background", grid:"Grid", res:"Resistance", sup:"Support", day:"Prev-day levels" };
+let COL = Object.assign({}, PRESETS.Beige, LS.get("chartColors2", {}));
 let TF = LS.get("chartTF", "D"), SHOWLV = LS.get("chartLevels", true);
 let lwChart = null, lwSeries = {}, lwLines = [], lwStock = null, lwLoading = null;
 function loadLW(){
@@ -909,7 +949,7 @@ function agg(bars, secs, offset=0){
 }
 function barsFor(st, tf){
   switch(tf){
-    case "M": return toBars(st.mo); case "W": return toBars(st.w); case "D": return toBars(st.d);
+    case "ALL": case "M": return toBars(st.mo); case "W": return toBars(st.w); case "D": return toBars(st.d);
     case "4H": return st.i60 ? agg(toBars(st.i60), 4*3600, 0) : null; case "1H": return st.i60 ? toBars(st.i60) : null;
     case "15": return st.i5 ? agg(toBars(st.i5), 900) : null; case "10": return st.i5 ? agg(toBars(st.i5), 600) : null; case "5": return st.i5 ? toBars(st.i5) : null;
     case "3": return st.i1 ? agg(toBars(st.i1), 180) : null; case "2": return st.i1 ? agg(toBars(st.i1), 120) : null; case "1": return st.i1 ? toBars(st.i1) : null;
@@ -923,7 +963,7 @@ function legend(){
   const i = c => el("i",{style:`background:${c}`});
   $("legend").replaceChildren(el("span",null,i(COL.ema8),"EMA 8"), el("span",null,i(COL.ema20),"EMA 20"), el("span",null,i(COL.ema50),"EMA 50"),
     SHOWLV ? el("span",null,i(COL.res),"Resistance") : null, SHOWLV ? el("span",null,i(COL.sup),"Support") : null, SHOWLV ? el("span",null,i(COL.day),"Prev-day") : null,
-    el("span",{class:"muted",text:lwStock?.at ? `· candles as of ${new Date(lwStock.at).toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})} ET` : ""}));
+    el("span",{class:"muted",text:lwStock?.at ? `· history since ${lwStock.since||"—"} · candles as of ${new Date(lwStock.at).toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})} ET` : ""}));
 }
 async function drawLW(){
   const box = $("lwc"), st = lwStock; buildTFBar(st); legend();
@@ -932,7 +972,7 @@ async function drawLW(){
   try{ await loadLW(); }catch(e){ box.append(el("div",{class:"chartmsg",text:"Couldn't load the chart library. Check your connection."})); return; }
   const LC = window.LightweightCharts;
   if(!lwChart){
-    lwChart = LC.createChart(box, { autoSize:true, layout:{ background:{type:"solid",color:COL.bg}, textColor:"#9fb3c4", fontSize:11 },
+    lwChart = LC.createChart(box, { autoSize:true, layout:{ background:{type:"solid",color:COL.bg}, textColor:COL.text||"#9fb3c4", fontSize:11 },
       grid:{ vertLines:{color:COL.grid}, horzLines:{color:COL.grid} }, rightPriceScale:{ borderColor:"#1a2a3a" }, timeScale:{ borderColor:"#1a2a3a", rightOffset:4 },
       crosshair:{ mode: 0 } });
     lwSeries.c = lwChart.addCandlestickSeries({ upColor:COL.up, downColor:COL.down, wickUpColor:COL.up, wickDownColor:COL.down, borderVisible:false, priceLineVisible:true });
@@ -948,7 +988,7 @@ async function drawLW(){
       el("div",{style:"margin-top:10px"}, el("button",{class:"btn",text:"Show daily instead",onclick:()=>{ TF="D"; LS.set("chartTF","D"); drawLW(); }})))));
     return;
   }
-  const intraday = !["M","W","D"].includes(TF);
+  const intraday = !["ALL","M","W","D"].includes(TF);
   lwChart.applyOptions({ timeScale:{ timeVisible:intraday, secondsVisible:false } });
   lwSeries.c.setData(bars.map(({time,open,high,low,close})=>({time,open,high,low,close})));
   lwSeries.v.setData(bars.map(b=>({ time:b.time, value:b.value, color: b.close>=b.open ? COL.up+"55" : COL.down+"55" })));
@@ -963,19 +1003,20 @@ async function drawLW(){
     }
   }
   const show = intraday ? Math.min(bars.length, TF==="1"||TF==="2"||TF==="3" ? 180 : 140) : Math.min(bars.length, TF==="D" ? 130 : 80);
-  lwChart.timeScale().setVisibleLogicalRange({ from: bars.length-show, to: bars.length+3 });
+  if(TF==="ALL") lwChart.timeScale().fitContent(); else lwChart.timeScale().setVisibleLogicalRange({ from: bars.length-show, to: bars.length+3 });
 }
 function clearLines(){ for(const l of lwLines) try{ lwSeries.c.removePriceLine(l); }catch(e){} lwLines = []; }
 function applyColors(){
   if(!lwChart) return;
-  lwChart.applyOptions({ layout:{ background:{type:"solid",color:COL.bg} }, grid:{ vertLines:{color:COL.grid}, horzLines:{color:COL.grid} } });
+  lwChart.applyOptions({ layout:{ background:{type:"solid",color:COL.bg}, textColor:COL.text||"#9fb3c4" }, grid:{ vertLines:{color:COL.grid}, horzLines:{color:COL.grid} },
+    rightPriceScale:{ borderColor:COL.grid }, timeScale:{ borderColor:COL.grid } });
   lwSeries.c.applyOptions({ upColor:COL.up, downColor:COL.down, wickUpColor:COL.up, wickDownColor:COL.down });
   for(const n of [8,20,50]) lwSeries["e"+n].applyOptions({ color:COL["ema"+n] });
 }
 function buildColorPanel(){
   $("colorInputs").replaceChildren(...Object.keys(CNAMES).map(k=>{ const inp = el("input",{type:"color",value:COL[k]});
-    inp.addEventListener("input", ()=>{ COL[k]=inp.value; LS.set("chartColors",COL); drawLW(); }); return el("label",null, CNAMES[k], inp); }));
-  $("presetRow").replaceChildren(el("span",{class:"small muted",text:"Presets:"}), ...Object.keys(PRESETS).map(n=>el("button",{class:"chip",text:n,onclick:()=>{ COL={...PRESETS[n]}; LS.set("chartColors",COL); buildColorPanel(); drawLW(); }})));
+    inp.addEventListener("input", ()=>{ COL[k]=inp.value; LS.set("chartColors2",COL); drawLW(); }); return el("label",null, CNAMES[k], inp); }));
+  $("presetRow").replaceChildren(el("span",{class:"small muted",text:"Presets:"}), ...Object.keys(PRESETS).map(n=>el("button",{class:"chip",text:n,onclick:()=>{ COL={...PRESETS[n]}; LS.set("chartColors2",COL); buildColorPanel(); drawLW(); }})));
 }
 function levelsListEl(st){
   if(!st?.levels?.length) return el("div",{class:"muted small",text:"Levels are calculated for every Nasdaq stock plus the biggest NYSE names each scan. None saved for this symbol yet."});
@@ -1007,8 +1048,8 @@ function openChart(sym){
   sym = bare;
   currentSym = sym; show("chart");
   tvWidget($("chartBox"), "embed-widget-advanced-chart.js", {
-    symbol:tvSym, interval:"5", timezone:"America/New_York", theme:"dark", style:"1", locale:"en",
-    autosize:true, allow_symbol_change:true, hide_side_toolbar:true, backgroundColor:"#05080d",
+    symbol:tvSym, interval:"5", timezone:"America/New_York", theme:"light", style:"1", locale:"en",
+    autosize:true, allow_symbol_change:true, hide_side_toolbar:true, backgroundColor:"#f3ead8", gridColor:"rgba(91,74,51,0.08)",
     studies:["Volume@tv-basicstudies","VWAP@tv-basicstudies"], details:false, withdateranges:true
   });
   const tv = { colorTheme:"dark", isTransparent:true, locale:"en", symbol:tvSym };
@@ -1020,7 +1061,7 @@ function openChart(sym){
   renderMeters(sym);
   $("lwcHead").textContent = `${sym} · levels chart`; $("newsHead").textContent = `${sym} news`;
   $("moreSymNews").href = `https://news.google.com/search?q=${encodeURIComponent(sym+" stock")}&hl=en-US&gl=US&ceid=US:en`;
-  lwStock = null; drawLW();
+  lwStock = null; drawLW(); renderSwitcher();
   loadStock(sym).then(st=>{ if(currentSym!==sym) return; lwStock = st; drawLW(); $("levelsList").replaceChildren(levelsListEl(st));
     const mine = (st?.news||[]).concat((NEWS?.headlines||[]).filter(h=>(h.tickers||[]).includes(sym))).filter((h,i,a)=>a.findIndex(x=>x.title===h.title)===i).sort((a,b)=>(b.time||0)-(a.time||0));
     $("symNews").replaceChildren(...(mine.length ? mine.slice(0,10).map(headlineEl) : [el("div",{class:"muted small",text:"No headlines about it in today's scan — tap “More news” for the latest."})])); });
@@ -1137,7 +1178,7 @@ function show(name){
   document.querySelectorAll("section").forEach(s=>s.classList.toggle("on", s.id==="s-"+name));
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on", b.dataset.s===name));
   if(name==="movers" && !show._m){ show._m=true; loadMovers(false).catch(()=>{}); }
-  if(name==="chart" && !currentSym) openChart(watchlist()[0] || NEWS?.buzz?.[0]?.ticker || "QQQ");
+  if(name==="chart" && !currentSym) openChart(currentScan?.picks?.[0]?.ticker || NEWS?.buzz?.[0]?.ticker || "QQQ");
   window.scrollTo({top:0});
 }
 function buildTape(){
@@ -1153,6 +1194,9 @@ function buildSugg(){
 
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.s)));
 $("runBrief").onclick = runBriefing;
+$("prevSym").onclick = ()=>stepSym(-1); $("nextSym").onclick = ()=>stepSym(1);
+$("speakSum").onclick = ()=>{ if(document.querySelector(".orb.talk")) return stopSpeaking(); if(NEWS?.summary) speak(NEWS.summary); };
+loadRatings().then(renderSwitcher);
 $("lvlToggle").onclick = ()=>{ SHOWLV=!SHOWLV; LS.set("chartLevels",SHOWLV); $("lvlToggle").textContent = "Levels: "+(SHOWLV?"on":"off"); drawLW(); };
 $("lvlToggle").textContent = "Levels: "+(SHOWLV?"on":"off");
 $("colorBtn").onclick = ()=>{ const p=$("colorPanel"); const open = p.style.display==="none"; p.style.display = open?"":"none"; if(open) buildColorPanel(); };
