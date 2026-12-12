@@ -136,6 +136,36 @@ tr.click{cursor:pointer}
 .tip{font-size:12px;color:var(--muted);margin:6px 2px 0}
 .sec-h{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px}
 .mchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.hl{display:block;text-decoration:none;color:var(--text);padding:10px 0;border-bottom:1px solid #132130}
+.hl:last-child{border-bottom:0}
+.hl .tt{font-weight:600;line-height:1.35}
+.hl .meta{font-size:11.5px;color:var(--muted);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tk-chip{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:#0f2a3a;color:var(--cyan);border:1px solid #1f5873}
+.buzzrow{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #132130;cursor:pointer}
+.buzzrow:last-child{border-bottom:0}
+.buzzrow .rk{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;color:#ff6b7d;font-weight:800}
+.bar{height:5px;border-radius:3px;background:linear-gradient(90deg,#c4122f,#ffc35a);margin-top:4px}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:2px 7px;border-radius:999px;margin:0 4px 4px 0}
+.tag.buzz{background:#3a0d16;color:#ff8a98;border:1px solid #7a2a3a}.tag.major-buy{background:#0b2e22;color:#2fe39a;border:1px solid #1d6b4e}.tag.major-sell{background:#3a0d16;color:#ff3b4f;border:1px solid #7a2a3a}
+.tag.big{background:#0f2a3a;color:#9fe3ff;border:1px solid #1f5873}.tag.volume{background:#2a230b;color:#ffc35a;border:1px solid #6b5a2a}.tag.earnings{background:#22163a;color:#c9a7ff;border:1px solid #4a2f7a}
+.tfbar{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.tfbar button{flex:none;font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;font-weight:700;padding:6px 9px;border-radius:8px;border:1px solid var(--line);color:var(--muted);background:#08111a}
+.tfbar button.on{color:#022;background:var(--cyan);border-color:var(--cyan)}
+.tfbar button.na{opacity:.45}
+#lwc{height:430px;border-radius:12px;overflow:hidden;border:1px solid var(--line);position:relative}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:6px;align-items:center}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.chartmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted);font-size:13.5px;background:#05080dcc;z-index:3}
+.colors{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:8px}
+.colors label{display:flex;align-items:center;justify-content:space-between;margin:0;font-size:12.5px}
+.colors input[type=color]{width:44px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:none}
+.lvl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:8px 0;border-bottom:1px solid #132130}
+.lvl:last-child{border-bottom:0}
+.lvl .p{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:15px}
+.lvl .k{font-size:10.5px;font-weight:800;letter-spacing:.08em}
+.lvl .w{grid-column:1/-1;font-size:13px;color:#b8c8d6}
+.ev{display:grid;grid-template-columns:84px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid #132130;font-size:13.5px}
+.ev:last-child{border-bottom:0}
 nav{position:fixed;left:0;right:0;bottom:0;padding-bottom:var(--safe-b);background:#060b12ee;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:10}
 nav .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav button{padding:9px 0 8px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -172,6 +202,13 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
   <!-- BRIEFING -->
   <section id="s-brief" class="on">
     <div id="setupNotice"></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h3>Top stories</h3><span class="small muted" id="newsMeta"></span></div>
+      <div id="newsList"><div class="muted small">Loading the news…</div></div>
+      <button class="btn full" id="moreNews" style="margin-top:8px;display:none">Show more headlines</button></div>
+    <div class="card case"><h3>🔥 Most buzzed stocks right now</h3>
+      <div class="small muted" style="margin-bottom:4px">Ranked by headlines across news sites + StockTwits + Reddit + Yahoo trending.</div>
+      <div id="buzzList"><div class="muted small">—</div></div></div>
+    <div class="card"><h3>📅 Key events</h3><div id="eventsList"><div class="muted small">—</div></div></div>
     <div class="card case">
       <div class="row" style="justify-content:space-between">
         <h3>Daily market scan</h3>
@@ -221,9 +258,23 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0" id="chartQuick"></div>
     <div class="card" style="padding:6px"><div id="tvInfo" class="tvbox" style="min-height:120px"></div>
       <div id="extHours" class="small" style="padding:0 8px 4px"></div></div>
-    <div class="card" style="padding:0;border:0;background:none"><div id="chartBox"></div>
-      <div class="tip">Live chart. To see pre-market and after-hours trading, tap the session button (clock / “ETH”) at the bottom-right of the chart, or switch the timeframe to 1–5 min.</div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h3 id="newsHead">Latest news</h3><a class="small" id="moreSymNews" target="_blank" rel="noopener">More news ↗</a></div>
+      <div class="news" id="symNews"><div class="muted small">—</div></div></div>
+    <div class="card" style="padding:10px">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0" id="lwcHead">Levels chart</h3>
+        <div class="row" style="gap:6px"><button class="chip" id="lvlToggle">Levels: on</button><button class="chip" id="colorBtn">🎨 Colors</button></div></div>
+      <div class="tfbar" id="tfbar"></div>
+      <div id="lwc"></div>
+      <div class="legend" id="legend"></div>
+      <div id="colorPanel" style="display:none;margin-top:10px">
+        <div class="colors" id="colorInputs"></div>
+        <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap" id="presetRow"></div>
+      </div>
+    </div>
+    <div class="card case"><h3>Key price levels</h3><div class="small muted" style="margin-bottom:4px">Where buyers (support) or sellers (resistance) have shown up before. Heavy = many touches or a weekly/yearly level.</div><div id="levelsList"><div class="muted small">—</div></div></div>
     <div class="card case" id="meterCard"><h3 id="symHead">Cipher meter</h3><div id="meterBody" class="muted small">—</div></div>
+    <div class="card" style="padding:0;border:0;background:none"><div class="sec-h" style="margin:4px 2px 6px">Live chart (TradingView · every timeframe · after-hours)</div><div id="chartBox"></div>
+      <div class="tip">Real-time. Tap the session button (clock / “ETH”) at the bottom-right of the chart to include pre-market and after-hours.</div></div>
     <div class="card"><h3>TradingView rating</h3>
       <div class="small muted" style="margin-bottom:6px">TradingView's own Strong Sell → Strong Buy gauge (from 26 indicators), for every stock.</div>
       <div class="sec-h" style="margin-top:0">Short term (daily)</div><div id="taShort" class="tvbox" style="height:330px"></div>
@@ -231,7 +282,6 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
     <div class="card"><h3>What this company does</h3><div id="tvProfile" class="tvbox" style="height:380px"></div></div>
     <div class="card"><h3>Key numbers</h3><div class="small muted" style="margin-bottom:6px">P/E = how many years of profit you pay for · Market cap = what the whole company is worth · EPS = profit per share.</div><div id="tvFin" class="tvbox" style="height:460px"></div></div>
     <div class="card"><h3>Today's setup</h3><div id="symQuote" class="muted small">—</div></div>
-    <div class="card"><h3>Latest headlines</h3><div class="news" id="symNews"><div class="muted small">—</div></div></div>
     <button class="btn full" id="askAboutSym">Ask Cipher about this stock →</button>
   </section>
 
@@ -646,13 +696,11 @@ function showScan(m){
   const picks = sc.picks||[];
   const filt = el("div",{class:"row",style:"gap:6px;flex-wrap:wrap;margin-bottom:4px"});
   const list = el("div");
-  const draw = f => { const sel = picks.filter(p=>f==="all"||p.direction===f||(f==="earn"&&p.earnings));
-    const bigs = sel.filter(p=>(p.mcapB||0)>=10), small = sel.filter(p=>(p.mcapB||0)<10);
-    list.replaceChildren(...(bigs.length?[el("div",{class:"sec-h",text:`Big names (over $10B) · ${bigs.length}`})]:[]), ...bigs.map(pickCard),
-      ...(small.length?[el("div",{class:"sec-h",text:`Smaller, more volatile movers · ${small.length}`})]:[]), ...small.map(pickCard));
+  const draw = f => { const sel = picks.filter(p=>f==="all"||p.direction===f||(f==="earn"&&p.earnings)||(f==="buzz"&&(p.tags||[]).includes("buzz"))||(f==="major"&&(p.tags||[]).some(t=>t.startsWith("major"))));
+    list.replaceChildren(...sel.map(pickCard));
     filt.querySelectorAll("button").forEach(b=>b.className="chip"+(b.dataset.f===f?" tag-neu":"")); };
-  for(const [f,l] of [["all","All"],["long","Longs"],["short","Shorts"],["either","Either way"],["earn","Earnings"]]) filt.append(el("button",{class:"chip","data-f":f,text:l,onclick:()=>draw(f)}));
-  out.append(el("div",{class:"card"}, el("h3",{text:`Top ${picks.length} movers to trade — do this, because`}), filt, list));
+  for(const [f,l] of [["all","All"],["long","Longs"],["short","Shorts"],["buzz","🔥 Buzz"],["major","💥 Major"],["either","Either way"],["earn","Earnings"]]) filt.append(el("button",{class:"chip","data-f":f,text:l,onclick:()=>draw(f)}));
+  out.append(el("div",{class:"card"}, el("h3",{text:`Top ${picks.length} plays — buzz, big names, major buys & sells`}), filt, list));
   draw("all");
 }
 function pickCard(p){
@@ -663,6 +711,7 @@ function pickCard(p){
         el("div",{class:"small muted",text:`$${fmt(p.price)} · ${sign(p.last_pct)} last${p.pm_pct!=null?` · pre ${sign(p.pm_pct)}`:""}`})),
       el("div",{style:"text-align:right"}, el("span",{class:`chip ${kind==="bull"?"tag-bull":kind==="bear"?"tag-bear":"tag-neu"}`,text:`${d==="either"?"either way":d} · ${p.setup}`}),
         el("div",{class:"mono",style:"color:var(--amber);font-weight:700;margin-top:4px",text:`±${fmt(p.expected_move_pct,1)}% move`}))),
+    (p.tags||[]).length ? el("div",{style:"margin-top:6px"}, ...p.tags.map(t=>el("span",{class:`tag ${t}`,text:TAGTXT[t]||t}))) : null,
     meterChips(p),
     el("div",{class:"why",style:"font-weight:650",text:"▸ "+p.do_this}),
     p.plain ? el("div",{class:"small",style:"color:#a9bccb;margin-top:4px",text:"In plain English: "+p.plain[0]+" "+p.plain[1]}) : null,
@@ -670,7 +719,8 @@ function pickCard(p){
     el("ul",{style:"margin:2px 0 0;padding-left:18px;font-size:13.5px"}, ...(p.because||[]).map(r=>el("li",{text:r}))),
     el("dl",null, el("dt",{text:"Trigger"}), el("dd",{class:kind==="bear"?"down":"up",text:p.trigger||""}),
       el("dt",{text:"Wrong if"}), el("dd",{text:p.invalidation||""}),
-      el("dt",{text:"Strength"}), el("dd",{text:`${p.confidence} (score ${p.score})`})),
+      el("dt",{text:"Strength"}), el("dd",{text:`${p.confidence} (score ${p.score})`}),
+      ...((p.levels||[]).length ? [el("dt",{text:"Levels"}), el("dd",{class:"mono small",text:p.levels.map(l=>`${l.short} ${fmt(l.price)}`).join(" · ")})] : [])),
     ...(p.news||[]).slice(0,2).map(n=>el("a",{class:"small",style:"display:block;margin-top:6px;color:var(--muted);text-decoration:none",href:safeUrl(n.url)||"#",target:"_blank",rel:"noopener",text:`📰 ${n.title} — ${n.publisher||""}`})),
     el("button",{class:"go",text:"Chart →",onclick:()=>openChart(p.ticker)}));
 }
@@ -779,15 +829,164 @@ function meterChips(p){
 }
 async function renderMeters(sym){
   const body = $("meterBody"); $("symHead").textContent = `Cipher meter · ${sym}`;
-  const R = await loadRatings(); const r = R[sym];
-  if(!r){ body.replaceChildren(el("div",{class:"small muted",text:`Cipher rates the ~600 biggest and most active US stocks every scan, and ${sym} isn't in today's set. Use TradingView's rating below — it covers every stock.`})); $("extHours").replaceChildren(); return; }
-  $("extHours").replaceChildren(...(r.post_pct!=null && Math.abs(r.post_pct)>=0.01 ? [el("span",{class:pctCls(r.post_pct),text:`After-hours at last scan: ${sign(r.post_pct)}`})] : []));
+  const r = await loadStock(sym);
+  if(!r || !r.short){ body.replaceChildren(el("div",{class:"small muted",text:`Cipher rates every Nasdaq stock plus the biggest NYSE/AMEX names each scan, and ${sym} isn't in the set. Use TradingView's rating below — it covers every stock.`})); $("extHours").replaceChildren(); return; }
+  $("extHours").replaceChildren(...(r.post_pct!=null && Math.abs(r.post_pct)>=0.01 ? [el("span",{class:pctCls(r.post_pct),text:`After-hours at last scan: ${sign(r.post_pct)}`})] : []),
+    ...(r.pm_pct!=null && Math.abs(r.pm_pct)>=0.01 ? [el("span",{class:pctCls(r.pm_pct),style:"margin-left:10px",text:`Pre-market at last scan: ${sign(r.pm_pct)}`})] : []));
   body.replaceChildren(
     el("div",{class:"meters"}, meterBox("Short term", r.short), meterBox("Long term", r.long)),
     el("div",{class:"plain",style:"margin-top:10px"}, ...r.plain.map(t=>el("p",{text:t}))),
     el("div",{class:"sec-h",text:"Why — short term (days to weeks)"}), el("ul",{class:"why2"}, ...r.short.reasons.map(t=>el("li",{text:t}))),
     el("div",{class:"sec-h",text:"Why — long term (months to years)"}), el("ul",{class:"why2"}, ...r.long.reasons.map(t=>el("li",{text:t}))),
     el("div",{class:"small muted",style:"margin-top:10px",text:`Price at last scan $${fmt(r.price)} · 52-week range $${fmt(r.lo52)}–$${fmt(r.hi52)} · 1-year ${r.ret1y!=null?sign(r.ret1y):"—"}. Ratings come from price trends only — not a guarantee, not financial advice.`}));
+}
+
+/* ============ NEWS · BUZZ · EVENTS ============ */
+const TAGTXT = { buzz:"🔥 Buzz", "major-buy":"💥 Major buy", "major-sell":"💥 Major sell", big:"🏛 Big name", volume:"📊 Heavy volume", earnings:"📅 Earnings" };
+let NEWS = null;
+function ago(ms){ if(!ms) return ""; const m = Math.round((Date.now()-ms)/60000); return m<60 ? `${Math.max(1,m)}m ago` : m<1440 ? `${Math.round(m/60)}h ago` : `${Math.round(m/1440)}d ago`; }
+function headlineEl(h){
+  return el("a",{class:"hl",href:safeUrl(h.link)||"#",target:"_blank",rel:"noopener"},
+    el("div",{class:"tt",text:h.title}),
+    el("div",{class:"meta"}, el("span",{text:`${h.source||""} · ${ago(h.time)}`}),
+      ...(h.tickers||[]).map(t=>el("span",{class:"tk-chip",text:t,onclick:e=>{e.preventDefault(); e.stopPropagation(); openChart(t);}}))));
+}
+async function loadNews(){
+  try{ const r = await fetch(`data/news.json?t=${Date.now()}`,{cache:"no-store"}); if(!r.ok) throw 0; NEWS = await r.json(); }catch(e){ $("newsList").replaceChildren(el("div",{class:"muted small",text:"News appears after the first scan."})); return; }
+  $("newsMeta").textContent = `${NEWS.articles} articles · ${NEWS.sources} sources · ${ago(Date.parse(NEWS.generated_at))}`;
+  let n = 12; const drawN = () => { $("newsList").replaceChildren(...NEWS.headlines.slice(0,n).map(headlineEl)); $("moreNews").style.display = NEWS.headlines.length>n ? "" : "none"; };
+  $("moreNews").onclick = () => { n += 20; drawN(); }; drawN();
+  const mx = Math.max(1, ...NEWS.buzz.map(b=>b.score));
+  $("buzzList").replaceChildren(...NEWS.buzz.slice(0,15).map((b,i)=>{
+    const where = [b.headlines?`${b.headlines} headline${b.headlines>1?"s":""}`:"", b.stocktwits?`StockTwits #${b.stocktwits}`:"", b.reddit?`Reddit #${b.reddit.rank}`:"", b.yahoo?`Yahoo #${b.yahoo}`:""].filter(Boolean).join(" · ");
+    return el("div",{class:"buzzrow",onclick:()=>openChart(b.ticker)},
+      el("div",{class:"rk",text:String(i+1)}),
+      el("div",null, el("div",null, el("b",{class:"mono",text:b.ticker+" "}), el("span",{class:"small muted",text:(b.name||"").slice(0,32)})),
+        el("div",{class:"small muted",text:where}), el("div",{class:"bar",style:`width:${Math.round(b.score/mx*100)}%`}),
+        b.top?.[0] ? el("div",{class:"small",style:"margin-top:4px;color:#a9bccb",text:"“"+b.top[0]+"”"}) : null),
+      el("div",{style:"text-align:right"}, el("div",{class:"mono",text:b.price!=null?"$"+fmt(b.price):""}), el("div",{class:`small ${pctCls(b.pct)}`,text:b.pct!=null?sign(b.pct):""}),
+        b.rating ? el("div",{class:`small ${LCLS[lblIdx(b.rating.short)]}`,text:b.rating.short}) : null));
+  }));
+  const evs = [];
+  for(const e of NEWS.events||[]){ const d = new Date(e.time); if(d < Date.now()-3*3600e3) continue;
+    evs.push(el("div",{class:"ev"}, el("div",{class:"mono small",text:d.toLocaleString("en-US",{timeZone:"America/New_York",weekday:"short",hour:"numeric",minute:"2-digit"})}),
+      el("div",null, el("b",{text:e.title}), " ", el("span",{class:`tag ${/high/i.test(e.impact)?"major-sell":"volume"}`,text:/high/i.test(e.impact)?"High impact":"Medium"}),
+        el("div",{class:"small muted",text:[e.forecast?`Forecast ${e.forecast}`:"", e.previous?`Previous ${e.previous}`:""].filter(Boolean).join(" · ")})))); }
+  const ers = (NEWS.earnings||[]).slice(0,14);
+  if(ers.length) evs.push(el("div",{class:"sec-h",text:"Big earnings coming up"}), ...ers.map(e=>el("div",{class:"ev",style:"cursor:pointer",onclick:()=>openChart(e.ticker)},
+    el("div",{class:"mono small",text:new Date(e.date+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}),
+    el("div",null, el("b",{class:"mono",text:e.ticker+" "}), el("span",{class:"small muted",text:`${(e.name||"").slice(0,28)} · ${e.when} · $${e.mcapB}B`})))));
+  $("eventsList").replaceChildren(...(evs.length?evs:[el("div",{class:"muted small",text:"No major scheduled events found."})]));
+  buildTape();
+}
+
+/* ============ STOCK FILES ============ */
+const STOCK = {};
+async function loadStock(sym){ if(sym in STOCK) return STOCK[sym]; try{ const r = await fetch(`data/c/${encodeURIComponent(sym)}.json?t=${(currentScan?.generated_at||"")}`); STOCK[sym] = r.ok ? await r.json() : null; }catch(e){ STOCK[sym] = null; } return STOCK[sym]; }
+
+/* ============ LEVELS CHART (Lightweight Charts by TradingView, open source) ============ */
+const TFS = [["M","mo"],["W","w"],["D","d"],["4H","4h"],["1H","i60"],["15","15"],["10","10"],["5","i5"],["3","3"],["2","2"],["1","i1"]];
+const PRESETS = {
+  "Cipher": { up:"#2fe39a", down:"#ff3b4f", ema8:"#ffc35a", ema20:"#3fd4ff", ema50:"#c9a7ff", bg:"#05080d", grid:"#122030", res:"#ff6b7d", sup:"#2fe39a", day:"#ffc35a" },
+  "TradingView": { up:"#089981", down:"#f23645", ema8:"#ff9800", ema20:"#2962ff", ema50:"#9c27b0", bg:"#131722", grid:"#1e222d", res:"#f23645", sup:"#089981", day:"#ff9800" },
+  "Mono": { up:"#e6edf3", down:"#5c6b7a", ema8:"#ffd166", ema20:"#8ecae6", ema50:"#bdb2ff", bg:"#000000", grid:"#161616", res:"#ff8fab", sup:"#95d5b2", day:"#ffd166" },
+};
+const CNAMES = { up:"Up candle", down:"Down candle", ema8:"EMA 8", ema20:"EMA 20", ema50:"EMA 50", bg:"Background", grid:"Grid", res:"Resistance", sup:"Support", day:"Prev-day levels" };
+let COL = Object.assign({}, PRESETS.Cipher, LS.get("chartColors", {}));
+let TF = LS.get("chartTF", "D"), SHOWLV = LS.get("chartLevels", true);
+let lwChart = null, lwSeries = {}, lwLines = [], lwStock = null, lwLoading = null;
+function loadLW(){
+  if(window.LightweightCharts) return Promise.resolve();
+  if(lwLoading) return lwLoading;
+  lwLoading = new Promise((ok, bad)=>{ const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"; s.onload = ok; s.onerror = bad; document.head.append(s); });
+  return lwLoading;
+}
+const toBars = a => (a||[]).map(([t,o,h,l,c,v])=>({time:t,open:o,high:h,low:l,close:c,value:v}));
+function agg(bars, secs, offset=0){
+  const out=[]; let cur=null, key=null;
+  for(const b of bars){ const k = Math.floor((b.time-offset)/secs); if(k!==key){ if(cur) out.push(cur); cur={...b, time:k*secs+offset}; key=k; } else { cur.high=Math.max(cur.high,b.high); cur.low=Math.min(cur.low,b.low); cur.close=b.close; cur.value+=b.value; } }
+  if(cur) out.push(cur); return out;
+}
+function barsFor(st, tf){
+  switch(tf){
+    case "M": return toBars(st.mo); case "W": return toBars(st.w); case "D": return toBars(st.d);
+    case "4H": return st.i60 ? agg(toBars(st.i60), 4*3600, 0) : null; case "1H": return st.i60 ? toBars(st.i60) : null;
+    case "15": return st.i5 ? agg(toBars(st.i5), 900) : null; case "10": return st.i5 ? agg(toBars(st.i5), 600) : null; case "5": return st.i5 ? toBars(st.i5) : null;
+    case "3": return st.i1 ? agg(toBars(st.i1), 180) : null; case "2": return st.i1 ? agg(toBars(st.i1), 120) : null; case "1": return st.i1 ? toBars(st.i1) : null;
+  }
+}
+function ema(bars, n){ const k=2/(n+1); let e=null; return bars.map(b=>{ e = e==null ? b.close : b.close*k + e*(1-k); return {time:b.time, value:+e.toFixed(4)}; }); }
+function buildTFBar(st){
+  $("tfbar").replaceChildren(...TFS.map(([tf])=>el("button",{class:(tf===TF?"on":"")+(st && !barsFor(st,tf)?" na":""),text:tf,onclick:()=>{ TF=tf; LS.set("chartTF",tf); drawLW(); }})));
+}
+function legend(){
+  const i = c => el("i",{style:`background:${c}`});
+  $("legend").replaceChildren(el("span",null,i(COL.ema8),"EMA 8"), el("span",null,i(COL.ema20),"EMA 20"), el("span",null,i(COL.ema50),"EMA 50"),
+    SHOWLV ? el("span",null,i(COL.res),"Resistance") : null, SHOWLV ? el("span",null,i(COL.sup),"Support") : null, SHOWLV ? el("span",null,i(COL.day),"Prev-day") : null,
+    el("span",{class:"muted",text:lwStock?.at ? `· candles as of ${new Date(lwStock.at).toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})} ET` : ""}));
+}
+async function drawLW(){
+  const box = $("lwc"), st = lwStock; buildTFBar(st); legend();
+  box.querySelector(".chartmsg")?.remove();
+  if(!st){ box.append(el("div",{class:"chartmsg",text:"No saved candles for this symbol yet — use the live chart below (every timeframe)."})); return; }
+  try{ await loadLW(); }catch(e){ box.append(el("div",{class:"chartmsg",text:"Couldn't load the chart library. Check your connection."})); return; }
+  const LC = window.LightweightCharts;
+  if(!lwChart){
+    lwChart = LC.createChart(box, { autoSize:true, layout:{ background:{type:"solid",color:COL.bg}, textColor:"#9fb3c4", fontSize:11 },
+      grid:{ vertLines:{color:COL.grid}, horzLines:{color:COL.grid} }, rightPriceScale:{ borderColor:"#1a2a3a" }, timeScale:{ borderColor:"#1a2a3a", rightOffset:4 },
+      crosshair:{ mode: 0 } });
+    lwSeries.c = lwChart.addCandlestickSeries({ upColor:COL.up, downColor:COL.down, wickUpColor:COL.up, wickDownColor:COL.down, borderVisible:false, priceLineVisible:true });
+    lwSeries.v = lwChart.addHistogramSeries({ priceScaleId:"", priceFormat:{type:"volume"}, lastValueVisible:false, priceLineVisible:false });
+    lwSeries.v.priceScale().applyOptions({ scaleMargins:{ top:0.82, bottom:0 } });
+    for(const n of [8,20,50]) lwSeries["e"+n] = lwChart.addLineSeries({ color:COL["ema"+n], lineWidth: n===50?2:1.5, lastValueVisible:false, priceLineVisible:false, crosshairMarkerVisible:false });
+  }
+  applyColors();
+  const bars = barsFor(st, TF);
+  if(!bars || !bars.length){
+    for(const k in lwSeries) lwSeries[k].setData([]); clearLines();
+    box.append(el("div",{class:"chartmsg"}, el("div",null, `${TF}-minute/hour candles are saved for the ~60 most active & buzzed stocks. For ${st.t}, use the live chart below — it has every timeframe in real time.`,
+      el("div",{style:"margin-top:10px"}, el("button",{class:"btn",text:"Show daily instead",onclick:()=>{ TF="D"; LS.set("chartTF","D"); drawLW(); }})))));
+    return;
+  }
+  const intraday = !["M","W","D"].includes(TF);
+  lwChart.applyOptions({ timeScale:{ timeVisible:intraday, secondsVisible:false } });
+  lwSeries.c.setData(bars.map(({time,open,high,low,close})=>({time,open,high,low,close})));
+  lwSeries.v.setData(bars.map(b=>({ time:b.time, value:b.value, color: b.close>=b.open ? COL.up+"55" : COL.down+"55" })));
+  for(const n of [8,20,50]) lwSeries["e"+n].setData(ema(bars,n));
+  clearLines();
+  if(SHOWLV){
+    const lo = Math.min(...bars.slice(-120).map(b=>b.low)), hi = Math.max(...bars.slice(-120).map(b=>b.high)), span = hi-lo;
+    // only draw levels that are near what's on screen, so the chart doesn't get crowded
+    for(const l of (st.levels||[]).filter(l=>l.price >= lo-span*0.35 && l.price <= hi+span*0.35).slice(0,7)){
+      const color = l.strength==="intraday" ? COL.day : l.side==="R" ? COL.res : COL.sup;
+      lwLines.push(lwSeries.c.createPriceLine({ price:l.price, color, lineWidth: l.strength==="heavy"?2:1, lineStyle: l.strength==="heavy"?0:2, axisLabelVisible:true, title:l.short }));
+    }
+  }
+  const show = intraday ? Math.min(bars.length, TF==="1"||TF==="2"||TF==="3" ? 180 : 140) : Math.min(bars.length, TF==="D" ? 130 : 80);
+  lwChart.timeScale().setVisibleLogicalRange({ from: bars.length-show, to: bars.length+3 });
+}
+function clearLines(){ for(const l of lwLines) try{ lwSeries.c.removePriceLine(l); }catch(e){} lwLines = []; }
+function applyColors(){
+  if(!lwChart) return;
+  lwChart.applyOptions({ layout:{ background:{type:"solid",color:COL.bg} }, grid:{ vertLines:{color:COL.grid}, horzLines:{color:COL.grid} } });
+  lwSeries.c.applyOptions({ upColor:COL.up, downColor:COL.down, wickUpColor:COL.up, wickDownColor:COL.down });
+  for(const n of [8,20,50]) lwSeries["e"+n].applyOptions({ color:COL["ema"+n] });
+}
+function buildColorPanel(){
+  $("colorInputs").replaceChildren(...Object.keys(CNAMES).map(k=>{ const inp = el("input",{type:"color",value:COL[k]});
+    inp.addEventListener("input", ()=>{ COL[k]=inp.value; LS.set("chartColors",COL); drawLW(); }); return el("label",null, CNAMES[k], inp); }));
+  $("presetRow").replaceChildren(el("span",{class:"small muted",text:"Presets:"}), ...Object.keys(PRESETS).map(n=>el("button",{class:"chip",text:n,onclick:()=>{ COL={...PRESETS[n]}; LS.set("chartColors",COL); buildColorPanel(); drawLW(); }})));
+}
+function levelsListEl(st){
+  if(!st?.levels?.length) return el("div",{class:"muted small",text:"Levels are calculated for every Nasdaq stock plus the biggest NYSE names each scan. None saved for this symbol yet."});
+  const price = st.price;
+  return el("div",null, ...st.levels.map(l=>{
+    const col = l.strength==="intraday" ? "var(--amber)" : l.side==="R" ? "#ff6b7d" : "#2fe39a";
+    const dist = price ? ((l.price/price-1)*100) : null;
+    return el("div",{class:"lvl"}, el("div",{class:"p",style:`color:${col}`,text:"$"+fmt(l.price)}),
+      el("div",null, el("span",{class:"k",style:`color:${col}`,text:`${l.short}${l.also?" · "+l.also:""}`}), el("span",{class:"small muted",text: dist!=null ? `  ${dist>0?"+":""}${dist.toFixed(1)}% from price` : ""})),
+      el("div",{class:"w",text:l.why}));
+  }));
 }
 /* ============ CHART (TradingView embed, no key needed) ============ */
 let currentSym = null;
@@ -819,11 +1018,15 @@ function openChart(sym){
   tvWidget($("tvProfile"), "embed-widget-symbol-profile.js", { ...tv, width:"100%", height:380 });
   tvWidget($("tvFin"), "embed-widget-financials.js", { ...tv, width:"100%", height:460, displayMode:"compact" });
   renderMeters(sym);
+  $("lwcHead").textContent = `${sym} · levels chart`; $("newsHead").textContent = `${sym} news`;
+  $("moreSymNews").href = `https://news.google.com/search?q=${encodeURIComponent(sym+" stock")}&hl=en-US&gl=US&ceid=US:en`;
+  lwStock = null; drawLW();
+  loadStock(sym).then(st=>{ if(currentSym!==sym) return; lwStock = st; drawLW(); $("levelsList").replaceChildren(levelsListEl(st));
+    const mine = (st?.news||[]).concat((NEWS?.headlines||[]).filter(h=>(h.tickers||[]).includes(sym))).filter((h,i,a)=>a.findIndex(x=>x.title===h.title)===i).sort((a,b)=>(b.time||0)-(a.time||0));
+    $("symNews").replaceChildren(...(mine.length ? mine.slice(0,10).map(headlineEl) : [el("div",{class:"muted small",text:"No headlines about it in today's scan — tap “More news” for the latest."})])); });
   if(!KEYS.finnhub){
     const p = currentScan?.picks?.find(x=>x.ticker===sym);
     $("symQuote").replaceChildren(p ? pickCard(p) : el("span",{text:"Not one of today's top 25 movers — see the meters above for its trend."}));
-    $("symNews").replaceChildren(...((p?.news||[]).length ? p.news.map(n=>el("a",{href:safeUrl(n.url)||"#",target:"_blank",rel:"noopener"}, el("div",{text:n.title}), el("div",{class:"src",text:n.publisher||""})))
-      : [el("div",{class:"muted small",text:"No headlines saved for this ticker."})]));
     return;
   }
   quote(sym).then(q=>{
@@ -934,11 +1137,11 @@ function show(name){
   document.querySelectorAll("section").forEach(s=>s.classList.toggle("on", s.id==="s-"+name));
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on", b.dataset.s===name));
   if(name==="movers" && !show._m){ show._m=true; loadMovers(false).catch(()=>{}); }
-  if(name==="chart" && !currentSym) openChart(watchlist()[0]||"QQQ");
+  if(name==="chart" && !currentSym) openChart(watchlist()[0] || NEWS?.buzz?.[0]?.ticker || "QQQ");
   window.scrollTo({top:0});
 }
 function buildTape(){
-  const syms = [{proName:"NASDAQ:NDX",title:"NDX"},{proName:"TVC:DXY",title:"DXY"},{proName:"QQQ",title:"QQQ"}].concat([...new Set(watchlist().concat((currentScan?.picks||[]).slice(0,10).map(p=>p.ticker)))].map(s=>({proName:s, title:s})));
+  const syms = [{proName:"NASDAQ:NDX",title:"NDX"},{proName:"TVC:DXY",title:"DXY"},{proName:"QQQ",title:"QQQ"}].concat([...new Set(watchlist().concat((NEWS?.buzz||[]).slice(0,10).map(b=>b.ticker), (currentScan?.picks||[]).slice(0,6).map(p=>p.ticker)))].map(s=>{ const ex = ((SYMS||[]).find(r=>r[0]===s)||[])[3]; return {proName: ex ? `${ex}:${s.replace(/-/g,".")}` : s, title:s}; }));
   tvWidget($("tape"), "embed-widget-ticker-tape.js", { symbols:syms, showSymbolLogo:false, colorTheme:"dark", isTransparent:true, displayMode:"compact", locale:"en" });
 }
 function buildQuick(){ $("chartQuick").replaceChildren(...["QQQ"].concat(watchlist(), (currentScan?.picks||[]).slice(0,8).map(p=>p.ticker)).filter((v,i,a)=>a.indexOf(v)===i).map(s=>el("button",{class:"chip",text:s,onclick:()=>openChart(s)}))); }
@@ -950,6 +1153,9 @@ function buildSugg(){
 
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.s)));
 $("runBrief").onclick = runBriefing;
+$("lvlToggle").onclick = ()=>{ SHOWLV=!SHOWLV; LS.set("chartLevels",SHOWLV); $("lvlToggle").textContent = "Levels: "+(SHOWLV?"on":"off"); drawLW(); };
+$("lvlToggle").textContent = "Levels: "+(SHOWLV?"on":"off");
+$("colorBtn").onclick = ()=>{ const p=$("colorPanel"); const open = p.style.display==="none"; p.style.display = open?"":"none"; if(open) buildColorPanel(); };
 $("q").addEventListener("focus", ()=>loadSyms().then(showSug));
 $("q").addEventListener("input", ()=>{ if(SYMS) showSug(); else loadSyms().then(showSug); });
 $("q").addEventListener("blur", ()=>setTimeout(()=>$("sugList").style.display="none",150));
@@ -1002,7 +1208,7 @@ $("greet").textContent = greeting();
 tickClock(); setInterval(tickClock, 15000);
 fillSettings(); checkSetup(); buildTape(); buildQuick(); buildSugg(); renderChat();
 const saved = LS.get(briefKey(), null); if(saved) renderBrief(saved);
-loadScans(); loadSiteWatchlist();
+loadScans(); loadNews(); loadSiteWatchlist(); loadSyms();
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
