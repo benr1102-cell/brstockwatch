@@ -1,6 +1,6 @@
 {
-  "name": "StockWatch Market Intelligence",
-  "short_name": "StockWatch",
+  "name": "Tapewise Market Intelligence",
+  "short_name": "Tapewise",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
