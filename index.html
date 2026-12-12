@@ -226,8 +226,8 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
     <div class="card case" id="meterCard"><h3 id="symHead">Cipher meter</h3><div id="meterBody" class="muted small">—</div></div>
     <div class="card"><h3>TradingView rating</h3>
       <div class="small muted" style="margin-bottom:6px">TradingView's own Strong Sell → Strong Buy gauge (from 26 indicators), for every stock.</div>
-      <div class="meters"><div><div class="sec-h" style="margin-top:0">Short term (daily)</div><div id="taShort" class="tvbox" style="height:330px"></div></div>
-        <div><div class="sec-h" style="margin-top:0">Long term (monthly)</div><div id="taLong" class="tvbox" style="height:330px"></div></div></div></div>
+      <div class="sec-h" style="margin-top:0">Short term (daily)</div><div id="taShort" class="tvbox" style="height:330px"></div>
+      <div class="sec-h">Long term (monthly)</div><div id="taLong" class="tvbox" style="height:330px"></div></div>
     <div class="card"><h3>What this company does</h3><div id="tvProfile" class="tvbox" style="height:380px"></div></div>
     <div class="card"><h3>Key numbers</h3><div class="small muted" style="margin-bottom:6px">P/E = how many years of profit you pay for · Market cap = what the whole company is worth · EPS = profit per share.</div><div id="tvFin" class="tvbox" style="height:460px"></div></div>
     <div class="card"><h3>Today's setup</h3><div id="symQuote" class="muted small">—</div></div>
@@ -750,7 +750,7 @@ function showSug(){
   if(raw && !res.find(r=>r[0]===raw)) items.push(el("button",{onmousedown:e=>{e.preventDefault(); pickSym(raw);}}, el("span",{class:"t",text:raw}), el("span",{class:"n",text:"Open on TradingView chart (any symbol, exchange, ETF or crypto)"})));
   list.replaceChildren(...items); list.style.display = items.length ? "block" : "none";
 }
-function pickSym(t){ $("q").value = ""; $("sugList").style.display="none"; $("q").blur(); openChart(t); }
+function pickSym(t){ $("q").value = ""; $("sugList").style.display="none"; $("q").blur(); loadSyms().then(()=>openChart(t)); }
 
 /* ============ METERS ============ */
 const LBL = ["Strong Sell","Sell","Medium (hold)","Buy","Strong Buy"], LCLS = ["lbl-ss","lbl-s","lbl-m","lbl-b","lbl-sb"];
@@ -800,8 +800,12 @@ function tvWidget(container, file, config){
   w.append(s); container.append(w);
 }
 function openChart(sym){
+  if(!SYMS){ loadSyms().then(()=>openChart(sym)); return; }   // need the exchange list first
   sym = String(sym||"").toUpperCase().replace(/[^A-Z0-9.:\-!]/g,""); if(!sym) return;
-  const tvSym = sym.includes(":") ? sym : sym.replace(/-/g,".");   // BRK-B -> BRK.B for TradingView
+  const bare = sym.includes(":") ? sym.split(":").pop() : sym;
+  const ex = sym.includes(":") ? sym.split(":")[0] : ((SYMS||[]).find(r=>r[0]===sym)||[])[3];
+  const tvSym = ex ? `${ex}:${bare.replace(/-/g,".")}` : bare.replace(/-/g,".");   // e.g. NASDAQ:AAPL, NYSE:BRK.B
+  sym = bare;
   currentSym = sym; show("chart");
   tvWidget($("chartBox"), "embed-widget-advanced-chart.js", {
     symbol:tvSym, interval:"5", timezone:"America/New_York", theme:"dark", style:"1", locale:"en",
