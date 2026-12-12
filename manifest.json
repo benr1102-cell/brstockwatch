@@ -1,6 +1,6 @@
 {
-  "name": "CIPHER Market Intelligence",
-  "short_name": "CIPHER",
+  "name": "StockWatch Market Intelligence",
+  "short_name": "StockWatch",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
