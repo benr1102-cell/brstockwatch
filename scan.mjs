@@ -285,6 +285,14 @@ function rate(c, a) {
   if (a.ret1y > 20) { l += 0.75; lr.push(`Up ${Math.abs(a.ret1y).toFixed(1)}% over the past year`); } else if (a.ret1y < -20) { l -= 0.75; lr.push(`Down ${Math.abs(a.ret1y).toFixed(1)}% over the past year`); } else lr.push(`${pc(a.ret1y)} over the past year — no big trend either way`);
   const fromHi = (a.price / a.hi52 - 1) * 100, fromLo = (a.price / a.lo52 - 1) * 100;
   if (fromHi > -8) { l += 0.5; lr.push(`Near its 52-week high (${Math.abs(fromHi).toFixed(1)}% below the top)`); } else if (fromLo < 10) { l -= 0.5; lr.push(`Near its 52-week low (${fromLo.toFixed(1)}% above the bottom)`); }
+  // the whole market's health, and how this stock compares with it
+  if (MKT) {
+    s += MKT.adj * 0.75; l += MKT.adj;
+    if (Math.abs(MKT.adj) >= 0.3) { const note = `Market is ${MKT.label.toLowerCase()} (${MKT.why}) — ${MKT.adj < 0 ? "buys are riskier right now, so this rating was marked down" : "a rising tide that helps most stocks"}`; sr.push(note); lr.push(note); }
+    const rs = a.ret3m - MKT.spy3m;
+    if (isFinite(rs) && rs > 10) { s += 0.5; l += 0.5; sr.push(`Beating the S&P 500 by ${rs.toFixed(0)}% over 3 months — strong relative strength`); }
+    else if (isFinite(rs) && rs < -10) { s -= 0.5; l -= 0.5; sr.push(`Lagging the S&P 500 by ${Math.abs(rs).toFixed(0)}% over 3 months — weak relative strength`); }
+  }
   const m = c.mcap || 0;
   const big = m >= 200e9 ? "mega-cap (one of the biggest companies in the market)" : m >= 10e9 ? "large-cap (big, established company)" : m >= 2e9 ? "mid-cap (medium-sized company)" : m >= 3e8 ? "small-cap (smaller company — bigger swings, more risk)" : "micro-cap (very small company — very risky, can move wildly)";
   const mood = a.adr < 2 ? "calm" : a.adr < 4 ? "normal for a stock" : a.adr < 7 ? "jumpy" : "very wild";
@@ -380,15 +388,54 @@ function idea(c, a, lv, bz) {
   return { dir, setup, do_this: doThis, because: reasons, trigger, invalidation: invalid, earnings: er, expected_move_pct: r2(er ? Math.max(a.adr * 1.8, 5) : Math.max(a.adr, a.avg_abs_move)) };
 }
 
+/* ---------- the whole market's health (S&P 500 + Nasdaq) ---------- */
+function regimeOf(a) { if (!a || a.sma200 == null) return null; let x = a.price > a.sma200 ? 1 : -1;
+  if (a.sma50_gt_200 != null) x += a.sma50_gt_200 ? 1 : -1; if (a.sma50) x += a.price > a.sma50 ? 0.5 : -0.5; x += a.sma20_rising ? 0.5 : -0.5; return x; }
+const spyA = analyse(idx.SPY.bars, {}), qqqA = analyse(idx.QQQ.bars, {});
+const MKT = (() => {
+  const xs = [regimeOf(spyA), regimeOf(qqqA)].filter(v => v != null); if (!xs.length) return null;
+  const sc = xs.reduce((t, v) => t + v, 0) / xs.length;
+  const label = sc >= 2 ? "Strong" : sc >= 0.75 ? "Healthy" : sc > -0.75 ? "Mixed" : sc > -2 ? "Weak" : "Very weak";
+  const bits = [];
+  if (spyA?.sma200) bits.push(`S&P 500 ${spyA.price > spyA.sma200 ? "above" : "below"} its 200-day`);
+  if (spyA?.sma50_gt_200 != null) bits.push(`its 50-day ${spyA.sma50_gt_200 ? "above" : "below"} the 200-day`);
+  if (qqqA?.sma50) bits.push(`Nasdaq ${qqqA.price > qqqA.sma50 ? "above" : "below"} its 50-day`);
+  return { score: +sc.toFixed(2), label, adj: Math.max(-1, Math.min(1, sc / 3)), why: bits.join(", "), spy3m: spyA?.ret3m ?? 0 };
+})();
+console.log(`Market health: ${MKT?.label} (${MKT?.score}) — ${MKT?.why}`);
+
+/* ---------- when to look to buy / sell, with the reason for each level ---------- */
+function tradePlan(a, lv) {
+  const p = a.price, f = n => n >= 10 ? n.toFixed(2) : n.toFixed(3);
+  const sup = lv.filter(x => x.price < p * 0.995 && x.strength !== "intraday").sort((x, y) => y.price - x.price);
+  const res = lv.filter(x => x.price > p * 1.005 && x.strength !== "intraday").sort((x, y) => x.price - y.price);
+  const weak = MKT && MKT.adj <= -0.3;
+  // buy zone: nearest support — or the deeper one when the whole market is weak — else the 20/50-day average
+  const deep = weak && sup[1] && (p / sup[1].price - 1) < 0.2;
+  const bLv = deep ? sup[1] : sup[0];
+  const ma = [a.sma20, a.sma50].filter(v => v && v < p).sort((x, y) => y - x)[0];
+  let buy = null, base = null;
+  if (bLv && (p / bLv.price - 1) < 0.25) { base = bLv.price; buy = { lo: rp(bLv.price * 0.995), hi: rp(bLv.price * 1.012), why: `${bLv.why}${deep ? " (Using the deeper level because the overall market is weak.)" : ""}` }; }
+  else if (ma) { base = ma; buy = { lo: rp(ma * 0.99), hi: rp(ma * 1.01), why: `Pullback to its ${ma === a.sma20 ? "20" : "50"}-day average — where buyers often step back in during an uptrend.` }; }
+  const breakout = res[0] && (res[0].price / p - 1) < 0.12 ? { price: rp(res[0].price * 1.005), why: `A close above ${f(res[0].price)} clears ${res[0].why.split(" — ")[0].toLowerCase()} — breakouts like that often keep running.` } : null;
+  // sell / take-profit zone: the next resistance; at new highs, trail under the 20-day average instead
+  const sell = res[0] ? { lo: rp(res[0].price * 0.988), hi: rp(res[0].price * 1.005), why: res[0].why }
+    : a.sma20 ? { trail: rp(a.sma20), why: "No resistance overhead (it's near its highs) — let it run, and sell if it closes below its 20-day average." } : null;
+  // get out: just under the support the buy is based on
+  const nextDown = base ? sup.find(x => x.price < base * 0.99) : null;
+  const stop = base ? { price: rp(base * 0.975), why: `A close below ${f(base)} means that support failed${nextDown ? ` — the next support is ${f(nextDown.price)}` : ""}.` } : null;
+  return { buy, breakout, sell, stop, market: MKT ? { label: MKT.label, why: MKT.why } : null };
+}
+
 /* ---------- run everything ---------- */
 const ratings = {}, scored = [], details = new Map();
 list.forEach((c, i) => {
   const { bars: d, meta } = bars(daily[i]); const a = analyse(d, meta); if (!a) return;
   const w = group(d, weekKey);
   const mx = group(bars(monthlyMax[i]).bars.filter(x => x.l > 0), monthKey), md = group(d, monthKey), m = mx.length > md.length ? mx : md, wAll = w;
-  const lv = levelsFor(d, w, a), rt = rate(c, a), bz = buzz.get(c.ticker);
+  const lv = levelsFor(d, w, a), rt = rate(c, a), bz = buzz.get(c.ticker), plan = tradePlan(a, lv);
   ratings[c.ticker] = [rt.short.label, rt.long.label, rp(a.price), r2(a.last_pct), r2(a.post_pct)];
-  details.set(c.ticker, { c, a, d, w, wAll, m, lv, rt });
+  details.set(c.ticker, { c, a, d, w, wAll, m, lv, rt, plan });
   if (a.price < MIN_PRICE || a.avg_vol < MIN_VOLUME) return;
   const major = (rt.short.label === "Strong Buy" && rt.long.label !== "Strong Sell") || (rt.short.label === "Strong Sell" && rt.long.label !== "Strong Buy");
   const er = earningsSoon(c.ticker);
@@ -404,19 +451,19 @@ list.forEach((c, i) => {
   const tags = [];
   if (bz && bz.score >= 12) tags.push("buzz"); if (major) tags.push(rt.short.label === "Strong Buy" ? "major-buy" : "major-sell");
   if (mc >= 10e9) tags.push("big"); if ((a.rel_vol ?? 0) >= 2 || a.avg_vol >= 2e7) tags.push("volume"); if (er) tags.push("earnings");
-  scored.push({ c, a, lv, rt, bz, score, tags });
+  scored.push({ c, a, lv, rt, bz, score, tags, plan });
 });
 scored.sort((x, y) => y.score - x.score);
 const seenName = new Set();   // GOOG/GOOGL, BRK-A/BRK-B… keep one share class
 const uniq = scored.filter(x => { const k = (x.c.name || x.c.ticker).toLowerCase().replace(/ class [a-c].*$/, ""); if (seenName.has(k)) return false; seenName.add(k); return true; });
-const picks = uniq.slice(0, PICKS).map(({ c, a, lv, rt, bz, score, tags }) => {
+const picks = uniq.slice(0, PICKS).map(({ c, a, lv, rt, bz, score, tags, plan }) => {
   const id = idea(c, a, lv, bz);
   return { ticker: c.ticker, name: c.name, ex: c.ex, sector: c.sector, mcapB: c.mcap ? +(c.mcap / 1e9).toFixed(1) : null, score: Math.round(score), tags,
     confidence: score >= 70 ? "high" : score >= 50 ? "medium" : "low", direction: id.dir, setup: id.setup, do_this: id.do_this, because: id.because,
     trigger: id.trigger, invalidation: id.invalidation, expected_move_pct: id.expected_move_pct, earnings: id.earnings,
     price: rp(a.price), last_pct: r2(a.last_pct), pm_pct: r2(a.pm_pct), post_pct: r2(a.post_pct), rel_vol: r2(a.rel_vol), avg_vol: Math.round(a.avg_vol),
     short: { label: rt.short.label, score: rt.short.score }, long: { label: rt.long.label, score: rt.long.score }, plain: rt.plain.slice(0, 2),
-    levels: lv.slice(0, 4).map(x => ({ price: x.price, short: x.short })), buzz: bz ? { score: Math.round(bz.score), headlines: bz.headlines, stocktwits: bz.stocktwits, reddit: bz.reddit?.rank ?? null } : null };
+    levels: lv.slice(0, 4).map(x => ({ price: x.price, short: x.short })), plan, buzz: bz ? { score: Math.round(bz.score), headlines: bz.headlines, stocktwits: bz.stocktwits, reddit: bz.reddit?.rank ?? null } : null };
 });
 console.log(`Ideas: ${scored.length} candidates → top ${picks.length}; rated ${Object.keys(ratings).length}`);
 
@@ -432,12 +479,12 @@ console.log(`Intraday candles for ${Object.keys(intra).length} featured stocks`)
 /* ======================= 5. WRITE THE DATA ======================= */
 const pack = b => b.map(x => [x.t, rp(x.o), rp(x.h), rp(x.l), rp(x.c), Math.round(x.v)]);
 const dayShift = b => b.map(x => ({ ...x, t: x.t + etOffset(x.t) }));   // daily bars: show NY dates
-for (const [t, { c, a, d, wAll, m, lv, rt }] of details) {
+for (const [t, { c, a, d, wAll, m, lv, rt, plan }] of details) {
   const news = articles.filter(x => x.tickers.includes(t)).sort((a, b) => (b.time || 0) - (a.time || 0)).slice(0, 10).map(x => ({ title: x.title, source: x.source, link: x.link, time: x.time }));
   await fs.writeFile(path.join(DATA, "c", `${t}.json`), JSON.stringify({
     t, name: c.name, ex: c.ex, sector: c.sector, industry: c.industry, mcapB: c.mcap ? +(c.mcap / 1e9).toFixed(2) : null, at: new Date().toISOString(),
     price: rp(a.price), last_pct: r2(a.last_pct), pm_pct: r2(a.pm_pct), post_pct: r2(a.post_pct), adr: r2(a.adr), rsi: r2(a.rsi), ret1y: r2(a.ret1y), hi52: rp(a.hi52), lo52: rp(a.lo52),
-    short: rt.short, long: rt.long, plain: rt.plain, levels: lv, news, buzz: buzz.get(t) || null, earnings: earnings.get(t) || null,
+    short: rt.short, long: rt.long, plain: rt.plain, levels: lv, plan, news, buzz: buzz.get(t) || null, earnings: earnings.get(t) || null,
     d: pack(dayShift(d.slice(-500))), w: pack(dayShift(wAll.slice(-104))), mo: pack(dayShift(m)), since: m[0] ? new Date(m[0].t * 1000).getUTCFullYear() : null,
     ...(intra[t] ? { i1: pack(intra[t].i1), i5: pack(intra[t].i5), i60: pack(intra[t].i60) } : {})
   }));
@@ -454,7 +501,7 @@ function marketRead(n, d) {
 const mq = marketRead("QQQ", idx.QQQ.bars), ms = marketRead("SPY", idx.SPY.bars);
 const bias = mq.price ? (mq.price > mq.sma20 && mq.sma20_rising ? "up" : mq.price < mq.sma20 && !mq.sma20_rising ? "down" : "chop") : "chop";
 const longs = picks.filter(p => p.direction === "long").length, shorts = picks.filter(p => p.direction === "short").length;
-const market = { direction: bias, nasdaq: mq, sp500: ms, because: `Nasdaq (QQQ): ${mq.trend ?? "unclear trend"}${mq.rsi ? `, RSI ${Math.round(mq.rsi)}` : ""}. The scan found ${longs} long setups vs ${shorts} short setups${bias === "up" ? " — favour longs, be pickier with shorts" : bias === "down" ? " — favour shorts, be pickier with longs" : " — mixed tape, take only the cleanest setups"}.` };
+const market = { direction: bias, health: MKT, nasdaq: mq, sp500: ms, because: `Nasdaq (QQQ): ${mq.trend ?? "unclear trend"}${mq.rsi ? `, RSI ${Math.round(mq.rsi)}` : ""}. The scan found ${longs} long setups vs ${shorts} short setups${bias === "up" ? " — favour longs, be pickier with shorts" : bias === "down" ? " — favour shorts, be pickier with longs" : " — mixed tape, take only the cleanest setups"}.` };
 
 // scorecard: grade this morning's list at the close
 let scorecard = null;
