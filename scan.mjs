@@ -125,8 +125,9 @@ const feedTexts = await pool(FEEDS, 6, ([, url]) => get(url, "text", 2));
 let articles = [];
 FEEDS.forEach(([name], i) => { if (feedTexts[i]) articles.push(...parseFeed(feedTexts[i], name)); });
 const cutoff = Date.now() - 36 * 3600e3;
+const FOREIGN = /[\u0400-\u04FF\u0590-\u06FF\u0900-\u0DFF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/;   // English-language news only
 const seen = new Set();
-articles = articles.filter(a => (!a.time || a.time > cutoff)).filter(a => { const k = a.title.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 70); if (seen.has(k)) return false; seen.add(k); return true; });
+articles = articles.filter(a => (!a.time || a.time > cutoff) && !FOREIGN.test(a.title + " " + a.source)).filter(a => { const k = a.title.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 70); if (seen.has(k)) return false; seen.add(k); return true; });
 console.log(`News: ${articles.length} fresh articles from ${new Set(articles.map(a => a.source)).size} sources (${feedTexts.filter(Boolean).length}/${FEEDS.length} feeds answered)`);
 
 /* ---------- who is each headline about? ---------- */
@@ -222,7 +223,7 @@ function bars(j, shiftET) {
   return { bars: out, meta: r.meta || {} };
 }
 const daily = await pool(list.map(x => x.ticker), 8, t => yahoo(t, "1d", "2y", false));
-const weeklyMax = await pool(list.map(x => x.ticker), 8, t => yahoo(t, "1wk", "max", false));   // the stock's whole history
+const monthlyMax = await pool(list.map(x => x.ticker), 8, t => yahoo(t, "1mo", "max", false));   // the stock's whole history, month by month
 console.log(`Daily charts: ${daily.filter(Boolean).length}/${list.length}`);
 const idx = {}; for (const t of ["QQQ", "SPY", "DIA", "IWM"]) idx[t] = bars(await yahoo(t, "1d", "2y", false));
 
@@ -384,7 +385,7 @@ const ratings = {}, scored = [], details = new Map();
 list.forEach((c, i) => {
   const { bars: d, meta } = bars(daily[i]); const a = analyse(d, meta); if (!a) return;
   const w = group(d, weekKey);
-  const wx = bars(weeklyMax[i]).bars.filter(x => x.l > 0), wAll = wx.length > w.length ? wx : w, m = group(wAll, monthKey);
+  const mx = group(bars(monthlyMax[i]).bars.filter(x => x.l > 0), monthKey), md = group(d, monthKey), m = mx.length > md.length ? mx : md, wAll = w;
   const lv = levelsFor(d, w, a), rt = rate(c, a), bz = buzz.get(c.ticker);
   ratings[c.ticker] = [rt.short.label, rt.long.label, rp(a.price), r2(a.last_pct), r2(a.post_pct)];
   details.set(c.ticker, { c, a, d, w, wAll, m, lv, rt });
@@ -437,7 +438,7 @@ for (const [t, { c, a, d, wAll, m, lv, rt }] of details) {
     t, name: c.name, ex: c.ex, sector: c.sector, industry: c.industry, mcapB: c.mcap ? +(c.mcap / 1e9).toFixed(2) : null, at: new Date().toISOString(),
     price: rp(a.price), last_pct: r2(a.last_pct), pm_pct: r2(a.pm_pct), post_pct: r2(a.post_pct), adr: r2(a.adr), rsi: r2(a.rsi), ret1y: r2(a.ret1y), hi52: rp(a.hi52), lo52: rp(a.lo52),
     short: rt.short, long: rt.long, plain: rt.plain, levels: lv, news, buzz: buzz.get(t) || null, earnings: earnings.get(t) || null,
-    d: pack(dayShift(d.slice(-500))), w: pack(dayShift(wAll)), mo: pack(dayShift(m)), since: wAll[0] ? new Date(wAll[0].t * 1000).getUTCFullYear() : null,
+    d: pack(dayShift(d.slice(-500))), w: pack(dayShift(wAll.slice(-104))), mo: pack(dayShift(m)), since: m[0] ? new Date(m[0].t * 1000).getUTCFullYear() : null,
     ...(intra[t] ? { i1: pack(intra[t].i1), i5: pack(intra[t].i5), i60: pack(intra[t].i60) } : {})
   }));
 }
