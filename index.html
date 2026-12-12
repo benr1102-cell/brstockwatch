@@ -117,6 +117,25 @@ tr.click{cursor:pointer}
 .sugg button{flex:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;color:var(--muted);background:#08111a}
 
 /* nav */
+.searchbar{position:sticky;top:0;z-index:20;padding:8px 0 6px;background:linear-gradient(180deg,var(--bg) 75%,transparent)}
+.searchbar input{border-radius:14px;padding:12px 14px 12px 40px;font-size:16px;background:#08101a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%233fd4ff' stroke-width='2.2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 13px 50%/18px no-repeat}
+#sugList{position:absolute;left:0;right:0;top:100%;background:#0b141e;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:none;box-shadow:0 10px 30px #000a}
+#sugList button{display:flex;width:100%;gap:10px;align-items:baseline;padding:11px 14px;border-bottom:1px solid #132130;text-align:left}
+#sugList button:last-child{border-bottom:0}
+#sugList .t{font-weight:800;min-width:62px;font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
+#sugList .n{flex:1;color:var(--muted);font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#sugList .m{font-size:11.5px;color:#6a7d8e}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.meter{background:#08111a;border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
+.meter .t{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.meter .l{font-weight:800;font-size:16px;margin-top:-4px}
+.lbl-sb{color:#2fe39a}.lbl-b{color:#8fe6b8}.lbl-m{color:var(--amber)}.lbl-s{color:#ff8a98}.lbl-ss{color:#ff3b4f}
+.plain p{margin:6px 0}
+.why2{font-size:13px;margin:4px 0 0;padding-left:18px}
+.tvbox{border-radius:12px;overflow:hidden}
+.tip{font-size:12px;color:var(--muted);margin:6px 2px 0}
+.sec-h{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px}
+.mchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 nav{position:fixed;left:0;right:0;bottom:0;padding-bottom:var(--safe-b);background:#060b12ee;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:10}
 nav .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav button{padding:9px 0 8px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -145,6 +164,10 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
     <div class="status"><div id="mkt"></div><div class="muted mono" id="clock"></div></div>
   </header>
   <div class="tape" id="tape"></div>
+  <div class="searchbar"><div style="position:relative">
+    <input id="q" type="search" placeholder="Search any stock — AAPL, Tesla, Nvidia…" autocomplete="off" autocapitalize="characters" enterkeyhint="search">
+    <div id="sugList"></div>
+  </div></div>
 
   <!-- BRIEFING -->
   <section id="s-brief" class="on">
@@ -193,18 +216,22 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
     <button class="btn full" id="refreshMovers">↻ Refresh quotes</button>
   </section>
 
-  <!-- CHART -->
+  <!-- STOCK PAGE -->
   <section id="s-chart">
-    <div class="card">
-      <div class="row">
-        <input id="chartSym" placeholder="Ticker, e.g. NVDA" autocapitalize="characters" autocomplete="off">
-        <button class="btn primary" id="chartGo">Show</button>
-      </div>
-      <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap" id="chartQuick"></div>
-    </div>
-    <div class="card" style="padding:0;border:0;background:none"><div id="chartBox"></div></div>
-    <div class="card"><h3 id="symHead">Quote</h3><div id="symQuote" class="muted small">—</div></div>
-    <div class="card"><h3>Latest headlines</h3><div class="news" id="symNews"><div class="muted small">Pick a ticker.</div></div></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0" id="chartQuick"></div>
+    <div class="card" style="padding:6px"><div id="tvInfo" class="tvbox" style="min-height:120px"></div>
+      <div id="extHours" class="small" style="padding:0 8px 4px"></div></div>
+    <div class="card" style="padding:0;border:0;background:none"><div id="chartBox"></div>
+      <div class="tip">Live chart. To see pre-market and after-hours trading, tap the session button (clock / “ETH”) at the bottom-right of the chart, or switch the timeframe to 1–5 min.</div></div>
+    <div class="card case" id="meterCard"><h3 id="symHead">Cipher meter</h3><div id="meterBody" class="muted small">—</div></div>
+    <div class="card"><h3>TradingView rating</h3>
+      <div class="small muted" style="margin-bottom:6px">TradingView's own Strong Sell → Strong Buy gauge (from 26 indicators), for every stock.</div>
+      <div class="meters"><div><div class="sec-h" style="margin-top:0">Short term (daily)</div><div id="taShort" class="tvbox" style="height:330px"></div></div>
+        <div><div class="sec-h" style="margin-top:0">Long term (monthly)</div><div id="taLong" class="tvbox" style="height:330px"></div></div></div></div>
+    <div class="card"><h3>What this company does</h3><div id="tvProfile" class="tvbox" style="height:380px"></div></div>
+    <div class="card"><h3>Key numbers</h3><div class="small muted" style="margin-bottom:6px">P/E = how many years of profit you pay for · Market cap = what the whole company is worth · EPS = profit per share.</div><div id="tvFin" class="tvbox" style="height:460px"></div></div>
+    <div class="card"><h3>Today's setup</h3><div id="symQuote" class="muted small">—</div></div>
+    <div class="card"><h3>Latest headlines</h3><div class="news" id="symNews"><div class="muted small">—</div></div></div>
     <button class="btn full" id="askAboutSym">Ask Cipher about this stock →</button>
   </section>
 
@@ -265,7 +292,7 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
 <nav><div class="in">
   <button data-s="brief" class="on"><span class="i">☀︎</span>Rundown</button>
   <button data-s="movers"><span class="i">⇅</span>Movers</button>
-  <button data-s="chart"><span class="i">📈</span>Chart</button>
+  <button data-s="chart"><span class="i">📈</span>Stocks</button>
   <button data-s="ask"><span class="i">◉</span>Ask</button>
   <button data-s="set"><span class="i">⚙︎</span>Settings</button>
 </div></nav>
@@ -619,7 +646,10 @@ function showScan(m){
   const picks = sc.picks||[];
   const filt = el("div",{class:"row",style:"gap:6px;flex-wrap:wrap;margin-bottom:4px"});
   const list = el("div");
-  const draw = f => { list.replaceChildren(...picks.filter(p=>f==="all"||p.direction===f||(f==="earn"&&p.earnings)).map(pickCard));
+  const draw = f => { const sel = picks.filter(p=>f==="all"||p.direction===f||(f==="earn"&&p.earnings));
+    const bigs = sel.filter(p=>(p.mcapB||0)>=10), small = sel.filter(p=>(p.mcapB||0)<10);
+    list.replaceChildren(...(bigs.length?[el("div",{class:"sec-h",text:`Big names (over $10B) · ${bigs.length}`})]:[]), ...bigs.map(pickCard),
+      ...(small.length?[el("div",{class:"sec-h",text:`Smaller, more volatile movers · ${small.length}`})]:[]), ...small.map(pickCard));
     filt.querySelectorAll("button").forEach(b=>b.className="chip"+(b.dataset.f===f?" tag-neu":"")); };
   for(const [f,l] of [["all","All"],["long","Longs"],["short","Shorts"],["either","Either way"],["earn","Earnings"]]) filt.append(el("button",{class:"chip","data-f":f,text:l,onclick:()=>draw(f)}));
   out.append(el("div",{class:"card"}, el("h3",{text:`Top ${picks.length} movers to trade — do this, because`}), filt, list));
@@ -633,7 +663,9 @@ function pickCard(p){
         el("div",{class:"small muted",text:`$${fmt(p.price)} · ${sign(p.last_pct)} last${p.pm_pct!=null?` · pre ${sign(p.pm_pct)}`:""}`})),
       el("div",{style:"text-align:right"}, el("span",{class:`chip ${kind==="bull"?"tag-bull":kind==="bear"?"tag-bear":"tag-neu"}`,text:`${d==="either"?"either way":d} · ${p.setup}`}),
         el("div",{class:"mono",style:"color:var(--amber);font-weight:700;margin-top:4px",text:`±${fmt(p.expected_move_pct,1)}% move`}))),
+    meterChips(p),
     el("div",{class:"why",style:"font-weight:650",text:"▸ "+p.do_this}),
+    p.plain ? el("div",{class:"small",style:"color:#a9bccb;margin-top:4px",text:"In plain English: "+p.plain[0]+" "+p.plain[1]}) : null,
     el("div",{class:"small muted",style:"margin-top:4px",text:"Because:"}),
     el("ul",{style:"margin:2px 0 0;padding-left:18px;font-size:13.5px"}, ...(p.because||[]).map(r=>el("li",{text:r}))),
     el("dl",null, el("dt",{text:"Trigger"}), el("dd",{class:kind==="bear"?"down":"up",text:p.trigger||""}),
@@ -697,6 +729,66 @@ function renderMovers(){
   $("moversTable").replaceChildren(tb);
 }
 
+
+/* ============ SEARCH (every US stock; anything else goes straight to TradingView) ============ */
+let SYMS = null, RATINGS = null;
+async function loadSyms(){ if(SYMS) return SYMS; try{ const r = await fetch("data/symbols.json",{cache:"no-store"}); SYMS = r.ok ? await r.json() : []; }catch(e){ SYMS = []; } return SYMS; }
+async function loadRatings(){ if(RATINGS) return RATINGS; try{ const r = await fetch("data/ratings.json",{cache:"no-store"}); RATINGS = r.ok ? (await r.json()).stocks : {}; }catch(e){ RATINGS = {}; } return RATINGS; }
+function searchSyms(q){
+  q = q.trim().toUpperCase(); if(!q || !SYMS) return [];
+  const exact=[], starts=[], name=[];
+  for(const row of SYMS){ const [t,n] = row;
+    if(t===q) exact.push(row); else if(t.startsWith(q)) starts.push(row); else if(q.length>=2 && n.toUpperCase().includes(q)) name.push(row);
+    if(starts.length + name.length > 60) break; }
+  return exact.concat(starts.slice(0,6), name.slice(0,8)).slice(0,8);   // SYMS is sorted biggest company first
+}
+function showSug(){
+  const q = $("q").value, list = $("sugList"); const res = searchSyms(q);
+  if(!q.trim()){ list.style.display="none"; return; }
+  const raw = q.trim().toUpperCase().replace(/[^A-Z0-9.:\-!]/g,"");
+  const items = res.map(([t,n,m])=>el("button",{onmousedown:e=>{e.preventDefault(); pickSym(t);}}, el("span",{class:"t",text:t}), el("span",{class:"n",text:n}), el("span",{class:"m",text:m>=1?`$${m>=1000?(m/1000).toFixed(1)+"T":Math.round(m)+"B"}`:""})));
+  if(raw && !res.find(r=>r[0]===raw)) items.push(el("button",{onmousedown:e=>{e.preventDefault(); pickSym(raw);}}, el("span",{class:"t",text:raw}), el("span",{class:"n",text:"Open on TradingView chart (any symbol, exchange, ETF or crypto)"})));
+  list.replaceChildren(...items); list.style.display = items.length ? "block" : "none";
+}
+function pickSym(t){ $("q").value = ""; $("sugList").style.display="none"; $("q").blur(); openChart(t); }
+
+/* ============ METERS ============ */
+const LBL = ["Strong Sell","Sell","Medium (hold)","Buy","Strong Buy"], LCLS = ["lbl-ss","lbl-s","lbl-m","lbl-b","lbl-sb"];
+const lblIdx = l => Math.max(0, LBL.indexOf(l));
+function gauge(label, score){
+  // needle angle: score roughly -4..+4 mapped onto the half circle
+  const v = Math.max(-4, Math.min(4, score ?? (lblIdx(label)-2)*1.8)), ang = Math.PI * (1 - (v + 4) / 8);
+  const cx=100, cy=96, r=78, seg = ["#ff3b4f","#ff8a98","#ffc35a","#8fe6b8","#2fe39a"];
+  const arc = (a0,a1,col) => { const p=a=>[cx+r*Math.cos(a), cy-r*Math.sin(a)]; const [x0,y0]=p(a0),[x1,y1]=p(a1);
+    return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${col}" stroke-width="14" fill="none" opacity=".9"/>`; };
+  let svg = `<svg viewBox="0 0 200 110" width="100%" style="max-width:220px">`;
+  for(let i=0;i<5;i++) svg += arc(Math.PI*(1-i/5)-0.02, Math.PI*(1-(i+1)/5)+0.02, seg[i]);
+  const nx = cx + (r-12)*Math.cos(ang), ny = cy - (r-12)*Math.sin(ang);
+  svg += `<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="#fff"/>`;
+  svg += `<text x="10" y="108" fill="#7f93a5" font-size="9">SELL</text><text x="168" y="108" fill="#7f93a5" font-size="9">BUY</text></svg>`;
+  const w = document.createElement("div"); w.innerHTML = svg; return w.firstChild;   // svg built only from numbers above
+}
+function meterBox(title, r){
+  const i = lblIdx(r.label);
+  return el("div",{class:"meter"}, el("div",{class:"t",text:title}), gauge(r.label, r.score), el("div",{class:`l ${LCLS[i]}`,text:r.label}));
+}
+function meterChips(p){
+  if(!p.short) return null; const c = l => LCLS[lblIdx(l)];
+  return el("div",{class:"mchips"}, el("span",{class:"chip"}, "Short term: ", el("b",{class:c(p.short.label),text:p.short.label})),
+    el("span",{class:"chip"}, "Long term: ", el("b",{class:c(p.long.label),text:p.long.label})));
+}
+async function renderMeters(sym){
+  const body = $("meterBody"); $("symHead").textContent = `Cipher meter · ${sym}`;
+  const R = await loadRatings(); const r = R[sym];
+  if(!r){ body.replaceChildren(el("div",{class:"small muted",text:`Cipher rates the ~600 biggest and most active US stocks every scan, and ${sym} isn't in today's set. Use TradingView's rating below — it covers every stock.`})); $("extHours").replaceChildren(); return; }
+  $("extHours").replaceChildren(...(r.post_pct!=null && Math.abs(r.post_pct)>=0.01 ? [el("span",{class:pctCls(r.post_pct),text:`After-hours at last scan: ${sign(r.post_pct)}`})] : []));
+  body.replaceChildren(
+    el("div",{class:"meters"}, meterBox("Short term", r.short), meterBox("Long term", r.long)),
+    el("div",{class:"plain",style:"margin-top:10px"}, ...r.plain.map(t=>el("p",{text:t}))),
+    el("div",{class:"sec-h",text:"Why — short term (days to weeks)"}), el("ul",{class:"why2"}, ...r.short.reasons.map(t=>el("li",{text:t}))),
+    el("div",{class:"sec-h",text:"Why — long term (months to years)"}), el("ul",{class:"why2"}, ...r.long.reasons.map(t=>el("li",{text:t}))),
+    el("div",{class:"small muted",style:"margin-top:10px",text:`Price at last scan $${fmt(r.price)} · 52-week range $${fmt(r.lo52)}–$${fmt(r.hi52)} · 1-year ${r.ret1y!=null?sign(r.ret1y):"—"}. Ratings come from price trends only — not a guarantee, not financial advice.`}));
+}
 /* ============ CHART (TradingView embed, no key needed) ============ */
 let currentSym = null;
 function tvWidget(container, file, config){
@@ -708,17 +800,24 @@ function tvWidget(container, file, config){
   w.append(s); container.append(w);
 }
 function openChart(sym){
-  sym = String(sym||"").toUpperCase().replace(/[^A-Z.\-]/g,""); if(!sym) return;
-  currentSym = sym; $("chartSym").value = sym; show("chart");
+  sym = String(sym||"").toUpperCase().replace(/[^A-Z0-9.:\-!]/g,""); if(!sym) return;
+  const tvSym = sym.includes(":") ? sym : sym.replace(/-/g,".");   // BRK-B -> BRK.B for TradingView
+  currentSym = sym; show("chart");
   tvWidget($("chartBox"), "embed-widget-advanced-chart.js", {
-    symbol:sym, interval:"5", timezone:"America/New_York", theme:"dark", style:"1", locale:"en",
+    symbol:tvSym, interval:"5", timezone:"America/New_York", theme:"dark", style:"1", locale:"en",
     autosize:true, allow_symbol_change:true, hide_side_toolbar:true, backgroundColor:"#05080d",
-    studies:["Volume@tv-basicstudies","VWAP@tv-basicstudies"]
+    studies:["Volume@tv-basicstudies","VWAP@tv-basicstudies"], details:false, withdateranges:true
   });
-  $("symHead").textContent = sym + " quote";
+  const tv = { colorTheme:"dark", isTransparent:true, locale:"en", symbol:tvSym };
+  tvWidget($("tvInfo"), "embed-widget-symbol-info.js", { ...tv, width:"100%" });
+  tvWidget($("taShort"), "embed-widget-technical-analysis.js", { ...tv, interval:"1D", width:"100%", height:330, showIntervalTabs:false, displayMode:"single" });
+  tvWidget($("taLong"), "embed-widget-technical-analysis.js", { ...tv, interval:"1M", width:"100%", height:330, showIntervalTabs:false, displayMode:"single" });
+  tvWidget($("tvProfile"), "embed-widget-symbol-profile.js", { ...tv, width:"100%", height:380 });
+  tvWidget($("tvFin"), "embed-widget-financials.js", { ...tv, width:"100%", height:460, displayMode:"compact" });
+  renderMeters(sym);
   if(!KEYS.finnhub){
     const p = currentScan?.picks?.find(x=>x.ticker===sym);
-    $("symQuote").replaceChildren(p ? pickCard(p) : el("span",{text:"Not in today's scan. The chart above is live."}));
+    $("symQuote").replaceChildren(p ? pickCard(p) : el("span",{text:"Not one of today's top 25 movers — see the meters above for its trend."}));
     $("symNews").replaceChildren(...((p?.news||[]).length ? p.news.map(n=>el("a",{href:safeUrl(n.url)||"#",target:"_blank",rel:"noopener"}, el("div",{text:n.title}), el("div",{class:"src",text:n.publisher||""})))
       : [el("div",{class:"muted small",text:"No headlines saved for this ticker."})]));
     return;
@@ -847,6 +946,10 @@ function buildSugg(){
 
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.s)));
 $("runBrief").onclick = runBriefing;
+$("q").addEventListener("focus", ()=>loadSyms().then(showSug));
+$("q").addEventListener("input", ()=>{ if(SYMS) showSug(); else loadSyms().then(showSug); });
+$("q").addEventListener("blur", ()=>setTimeout(()=>$("sugList").style.display="none",150));
+$("q").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); const r = searchSyms($("q").value); pickSym(r[0]?.[0] || $("q").value.trim().toUpperCase()); }});
 $("scanTabs").addEventListener("click", e=>{ const m=e.target.dataset?.m; if(m) showScan(m); });
 $("speakScan").onclick = ()=>{ if(document.querySelector(".orb.talk")) return stopSpeaking(); if(!currentScan) return; const top = (currentScan.picks||[]).slice(0,5);
   speak(`${greeting()} ${currentScan.market?.because||""} Top setups: ` + top.map(p=>`${p.ticker.split("").join(" ")}, ${p.setup}, ${p.direction==="either"?"either direction":p.direction}. ${p.do_this}`).join(" ")); };
@@ -856,8 +959,7 @@ $("tvImport").onclick = ()=>{ const list = parseWatchlist($("tvPaste").value); i
 $("speakBrief").onclick = ()=>{ const b = LS.get(briefKey(),null); if(!b) return; if(document.querySelector(".orb.talk")) stopSpeaking(); else speak(b.spoken||b.summary); };
 $("refreshMovers").onclick = ()=>loadMovers(true).catch(()=>{});
 $("moverTabs").addEventListener("click", e=>{ const k=e.target.dataset?.k; if(k){ moverKind=k; renderMovers(); }});
-$("chartGo").onclick = ()=>openChart($("chartSym").value);
-$("chartSym").addEventListener("keydown", e=>{ if(e.key==="Enter") openChart($("chartSym").value); });
+
 $("askAboutSym").onclick = ()=>{ if(currentSym) ask(`Give me your read on ${currentSym} today — bullish or bearish, and why?`); };
 $("send").onclick = ()=>ask($("chatIn").value);
 $("chatIn").addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); ask($("chatIn").value); }});
