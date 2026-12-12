@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://benr1102-cell.github.io/tapewise/sitemap.xml
