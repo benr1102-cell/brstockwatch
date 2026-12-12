@@ -223,7 +223,7 @@ function bars(j, shiftET) {
   return { bars: out, meta: r.meta || {} };
 }
 const daily = await pool(list.map(x => x.ticker), 8, t => yahoo(t, "1d", "2y", false));
-const monthlyMax = await pool(list.map(x => x.ticker), 8, t => yahoo(t, "1mo", "max", false));   // the stock's whole history, month by month
+const monthlyMax = await pool(list.map(x => x.ticker), 8, t => get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(t)}?period1=0&period2=${Math.floor(Date.now() / 1000)}&interval=1mo`, "json", 2));   // the stock's whole history, month by month
 console.log(`Daily charts: ${daily.filter(Boolean).length}/${list.length}`);
 const idx = {}; for (const t of ["QQQ", "SPY", "DIA", "IWM"]) idx[t] = bars(await yahoo(t, "1d", "2y", false));
 
