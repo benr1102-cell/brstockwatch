@@ -97,8 +97,6 @@ const FEEDS = [
   ["CNBC", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=15839135"],
   ["MarketWatch", "https://feeds.content.dowjones.io/public/rss/mw_topstories"],
   ["MarketWatch", "https://feeds.content.dowjones.io/public/rss/mw_marketpulse"],
-  ["Nasdaq", "https://www.nasdaq.com/feed/rssoutbound?category=Markets"],
-  ["Nasdaq", "https://www.nasdaq.com/feed/rssoutbound?category=Stocks"],
   ["Seeking Alpha", "https://seekingalpha.com/market_currents.xml"],
   ["Benzinga", "https://www.benzinga.com/feed"],
   ["Investing.com", "https://www.investing.com/rss/news_25.rss"],
@@ -134,7 +132,7 @@ console.log(`News: ${articles.length} fresh articles from ${new Set(articles.map
 /* ---------- who is each headline about? ---------- */
 const COMMON = new Set("A I AI AM AN ARE AT BE BY CEO CFO CPI DO EPS ETF EV FDA FED FOR GDP GO HAS HE IF IN IPO IS IT ME MY NO NOW OF OK ON ONE OR OUT PM PPI SEC SO THE TO UK UP US USA WE ALL NEW BIG BEST CAN BUY SELL HOLD TOP LOW HIGH OPEN RUN".split(" "));
 const GENERIC = new Set("american general united first national global international energy digital bank capital health realty trust royal southern western eastern northern republic public advanced applied data live match booking target bancorp financial holdings group company technologies systems solutions pharmaceuticals therapeutics resources partners industries enterprises entertainment communications medical properties services brands products networks software semiconductor interactive acquisition".split(" "));
-const ALIAS = { GOOGL: ["Google", "Alphabet"], GOOG: [], META: ["Meta", "Facebook"], AMZN: ["Amazon"], BRK: [], "BRK-B": ["Berkshire"], TSLA: ["Tesla"], NVDA: ["Nvidia", "NVIDIA"], MSFT: ["Microsoft"], AAPL: ["Apple"], NFLX: ["Netflix"], AMD: ["AMD"], INTC: ["Intel"], AVGO: ["Broadcom"], ORCL: ["Oracle"], CRM: ["Salesforce"], PLTR: ["Palantir"], COIN: ["Coinbase"], MSTR: ["MicroStrategy", "Strategy"], WMT: ["Walmart"], JPM: ["JPMorgan"], GS: ["Goldman"], BA: ["Boeing"], DIS: ["Disney"], NKE: ["Nike"], SBUX: ["Starbucks"], UBER: ["Uber"], ABNB: ["Airbnb"], SHOP: ["Shopify"], SNOW: ["Snowflake"], LLY: ["Eli Lilly", "Lilly"], NVO: ["Novo Nordisk"], UNH: ["UnitedHealth"], COST: ["Costco"], HD: ["Home Depot"], MU: ["Micron"], ARM: ["Arm Holdings"], SMCI: ["Supermicro", "Super Micro"], RIVN: ["Rivian"], LCID: ["Lucid"], GME: ["GameStop"], AMC: ["AMC"], HOOD: ["Robinhood"], SOFI: ["SoFi"], RDDT: ["Reddit"], CRWD: ["CrowdStrike"], PANW: ["Palo Alto"], ADBE: ["Adobe"], QCOM: ["Qualcomm"], TSM: ["TSMC", "Taiwan Semiconductor"], BABA: ["Alibaba"], PDD: ["Temu", "PDD"], V: ["Visa"], MA: ["Mastercard"], PYPL: ["PayPal"], XOM: ["Exxon"], CVX: ["Chevron"], F: ["Ford"], GM: ["GM", "General Motors"], T: ["AT&T"], VZ: ["Verizon"], KO: ["Coca-Cola"], PEP: ["PepsiCo"], MCD: ["McDonald's"], TGT: ["Target"], LULU: ["Lululemon"], DELL: ["Dell"], HPQ: ["HP Inc"], IBM: ["IBM"], CSCO: ["Cisco"], ASML: ["ASML"], SPOT: ["Spotify"], DKNG: ["DraftKings"], RBLX: ["Roblox"], SNAP: ["Snap"], PINS: ["Pinterest"], ZM: ["Zoom"], DOCU: ["DocuSign"], NET: ["Cloudflare"], DDOG: ["Datadog"], MRNA: ["Moderna"], PFE: ["Pfizer"], JNJ: ["Johnson & Johnson"], BAC: ["Bank of America"], C: ["Citigroup", "Citi"], WFC: ["Wells Fargo"], MS: ["Morgan Stanley"] };
+const ALIAS = { NDAQ: [], ICE: [], CBOE: [], CME: [], GOOGL: ["Google", "Alphabet"], GOOG: [], META: ["Meta", "Facebook"], AMZN: ["Amazon"], BRK: [], "BRK-B": ["Berkshire"], TSLA: ["Tesla"], NVDA: ["Nvidia", "NVIDIA"], MSFT: ["Microsoft"], AAPL: ["Apple"], NFLX: ["Netflix"], AMD: ["AMD"], INTC: ["Intel"], AVGO: ["Broadcom"], ORCL: ["Oracle"], CRM: ["Salesforce"], PLTR: ["Palantir"], COIN: ["Coinbase"], MSTR: ["MicroStrategy", "Strategy"], WMT: ["Walmart"], JPM: ["JPMorgan"], GS: ["Goldman"], BA: ["Boeing"], DIS: ["Disney"], NKE: ["Nike"], SBUX: ["Starbucks"], UBER: ["Uber"], ABNB: ["Airbnb"], SHOP: ["Shopify"], SNOW: ["Snowflake"], LLY: ["Eli Lilly", "Lilly"], NVO: ["Novo Nordisk"], UNH: ["UnitedHealth"], COST: ["Costco"], HD: ["Home Depot"], MU: ["Micron"], ARM: ["Arm Holdings"], SMCI: ["Supermicro", "Super Micro"], RIVN: ["Rivian"], LCID: ["Lucid"], GME: ["GameStop"], AMC: ["AMC"], HOOD: ["Robinhood"], SOFI: ["SoFi"], RDDT: ["Reddit"], CRWD: ["CrowdStrike"], PANW: ["Palo Alto"], ADBE: ["Adobe"], QCOM: ["Qualcomm"], TSM: ["TSMC", "Taiwan Semiconductor"], BABA: ["Alibaba"], PDD: ["Temu", "PDD"], V: ["Visa"], MA: ["Mastercard"], PYPL: ["PayPal"], XOM: ["Exxon"], CVX: ["Chevron"], F: ["Ford"], GM: ["GM", "General Motors"], T: ["AT&T"], VZ: ["Verizon"], KO: ["Coca-Cola"], PEP: ["PepsiCo"], MCD: ["McDonald's"], TGT: ["Target"], LULU: ["Lululemon"], DELL: ["Dell"], HPQ: ["HP Inc"], IBM: ["IBM"], CSCO: ["Cisco"], ASML: ["ASML"], SPOT: ["Spotify"], DKNG: ["DraftKings"], RBLX: ["Roblox"], SNAP: ["Snap"], PINS: ["Pinterest"], ZM: ["Zoom"], DOCU: ["DocuSign"], NET: ["Cloudflare"], DDOG: ["Datadog"], MRNA: ["Moderna"], PFE: ["Pfizer"], JNJ: ["Johnson & Johnson"], BAC: ["Bank of America"], C: ["Citigroup", "Citi"], WFC: ["Wells Fargo"], MS: ["Morgan Stanley"] };
 const nameIndex = [];
 const bigOnes = [...all].sort((a, b) => b.mcap - a.mcap).slice(0, 1500);
 for (const s of bigOnes) {
@@ -146,15 +144,18 @@ for (const s of bigOnes) {
   })();
   for (const n of names) if (n && n.length >= 2) nameIndex.push([new RegExp(`(^|[^A-Za-z0-9])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}('s)?(?![A-Za-z0-9])`), s.ticker]);
 }
-function tickersIn(text) {
-  const found = new Set();
+function tickersIn(title, desc = "") {
+  const text = `${title} ${desc}`, found = new Set();
   for (const m of text.matchAll(/\$([A-Z]{1,5})\b/g)) if (rowMap.has(m[1])) found.add(m[1]);
   for (const m of text.matchAll(/\((?:(?:NASDAQ|NYSE|AMEX|NYSE American|OTC)\s*:\s*)?([A-Z]{1,5}(?:\.[A-Z])?)\)/g)) { const t = m[1].replace(".", "-"); if (rowMap.has(t) && !COMMON.has(t)) found.add(t); }
   for (const m of text.matchAll(/\b(?:NASDAQ|NYSE|AMEX)\s*:\s*([A-Z]{1,5})\b/g)) if (rowMap.has(m[1])) found.add(m[1]);
-  for (const [re, t] of nameIndex) if (re.test(text)) found.add(t);
+  for (const [re, t] of nameIndex) if (re.test(title)) found.add(t);   // company names only from the headline itself
   return [...found].slice(0, 6);
 }
-for (const a of articles) a.tickers = tickersIn(`${a.title} ${a.desc || ""}`);
+// corporate filings / routine press releases: kept for a stock's own page, but not counted as market buzz or top stories
+const PR = /\b(declares?|announces? (the )?(pricing|closing|date|appointment|dividend|participation|conference|launch of|completion)|to (present|participate|host|report)|conference call|webcast|dividend|form (s-1|8-k|10-[kq])|offer letter|non-compliance|deficiency|pension|annual meeting|shareholder letter|investor day|registration statement|closing of|pricing of|notice of|trading suspension|board of directors|appoints?|names .* (ceo|cfo|chief))\b/i;
+const MAJOR = /^(Reuters|Bloomberg|CNBC|The Wall Street Journal|WSJ|MarketWatch|Barron's|Yahoo Finance|Financial Times|Investor's Business Daily|Business Insider|Forbes|Fortune|Axios|Associated Press|AP News|The New York Times|CNN|Fox Business|Benzinga|Seeking Alpha|TheStreet|Motley Fool|The Motley Fool|Investopedia|Zacks|Investing.com|Kiplinger|Morningstar|Quartz)/i;
+for (const a of articles) { a.tickers = tickersIn(a.title, a.desc || ""); a.pr = PR.test(a.title); a.major = MAJOR.test(a.source || ""); }
 
 /* ---------- social buzz ---------- */
 const [stw, ape, yt] = await Promise.all([
@@ -164,7 +165,7 @@ const [stw, ape, yt] = await Promise.all([
 ]);
 const buzz = new Map();
 const B = t => { if (!buzz.has(t)) buzz.set(t, { ticker: t, score: 0, headlines: 0, sources: new Set(), stocktwits: null, reddit: null, yahoo: null, top: [] }); return buzz.get(t); };
-for (const a of articles) for (const t of a.tickers) { const b = B(t); b.headlines++; b.sources.add(a.source); if (b.top.length < 3) b.top.push(a.title); }
+for (const a of articles) if (!a.pr) for (const t of a.tickers) { const b = B(t); b.headlines++; b.sources.add(a.source); if (b.top.length < 3) b.top.push(a.title); }
 (stw?.symbols || []).forEach((s, i) => { const t = String(s.symbol || "").replace(".", "-"); if (rowMap.has(t)) B(t).stocktwits = i + 1; });
 (ape?.results || []).slice(0, 50).forEach((s, i) => { const t = String(s.ticker || "").replace(".", "-"); if (rowMap.has(t)) { const b = B(t); b.reddit = { rank: i + 1, mentions: +s.mentions || 0, change: s.mentions_24h_ago ? Math.round((s.mentions / Math.max(1, s.mentions_24h_ago) - 1) * 100) : null }; } });
 (yt?.finance?.result?.[0]?.quotes || []).forEach((q, i) => { const t = String(q.symbol || "").replace(".", "-"); if (rowMap.has(t)) B(t).yahoo = i + 1; });
@@ -403,7 +404,9 @@ list.forEach((c, i) => {
   scored.push({ c, a, lv, rt, bz, score, tags });
 });
 scored.sort((x, y) => y.score - x.score);
-const picks = scored.slice(0, PICKS).map(({ c, a, lv, rt, bz, score, tags }) => {
+const seenName = new Set();   // GOOG/GOOGL, BRK-A/BRK-B… keep one share class
+const uniq = scored.filter(x => { const k = (x.c.name || x.c.ticker).toLowerCase().replace(/ class [a-c].*$/, ""); if (seenName.has(k)) return false; seenName.add(k); return true; });
+const picks = uniq.slice(0, PICKS).map(({ c, a, lv, rt, bz, score, tags }) => {
   const id = idea(c, a, lv, bz);
   return { ticker: c.ticker, name: c.name, ex: c.ex, sector: c.sector, mcapB: c.mcap ? +(c.mcap / 1e9).toFixed(1) : null, score: Math.round(score), tags,
     confidence: score >= 70 ? "high" : score >= 50 ? "medium" : "low", direction: id.dir, setup: id.setup, do_this: id.do_this, because: id.because,
@@ -427,7 +430,7 @@ console.log(`Intraday candles for ${Object.keys(intra).length} featured stocks`)
 const pack = b => b.map(x => [x.t, rp(x.o), rp(x.h), rp(x.l), rp(x.c), Math.round(x.v)]);
 const dayShift = b => b.map(x => ({ ...x, t: x.t + etOffset(x.t) }));   // daily bars: show NY dates
 for (const [t, { c, a, d, w, m, lv, rt }] of details) {
-  const news = articles.filter(x => x.tickers.includes(t)).slice(0, 8).map(x => ({ title: x.title, source: x.source, link: x.link, time: x.time }));
+  const news = articles.filter(x => x.tickers.includes(t)).sort((a, b) => (b.time || 0) - (a.time || 0)).slice(0, 10).map(x => ({ title: x.title, source: x.source, link: x.link, time: x.time }));
   await fs.writeFile(path.join(DATA, "c", `${t}.json`), JSON.stringify({
     t, name: c.name, ex: c.ex, sector: c.sector, industry: c.industry, mcapB: c.mcap ? +(c.mcap / 1e9).toFixed(2) : null, at: new Date().toISOString(),
     price: rp(a.price), last_pct: r2(a.last_pct), pm_pct: r2(a.pm_pct), post_pct: r2(a.post_pct), adr: r2(a.adr), rsi: r2(a.rsi), ret1y: r2(a.ret1y), hi52: rp(a.hi52), lo52: rp(a.lo52),
@@ -462,8 +465,10 @@ if (mode === "close") {
   }
 }
 
-const top = articles.filter(a => a.time).sort((a, b) => (b.tickers.length ? 1 : 0) - (a.tickers.length ? 1 : 0) || b.time - a.time);
-const headlines = [...top.filter(a => a.tickers.length).slice(0, 40), ...top.filter(a => !a.tickers.length).slice(0, 20)].sort((a, b) => b.time - a.time)
+// top stories: market-moving, well-known outlets and stocks with buzz first, newest first within that
+const hot = a => (a.major ? 3 : 0) + (a.tickers.length ? 2 : 0) + a.tickers.reduce((s, t) => s + Math.min(3, (buzz.get(t)?.score || 0) / 25), 0) + Math.max(0, 3 - (Date.now() - a.time) / 3600e3 / 4);
+const pool2 = articles.filter(a => a.time && !a.pr);
+const headlines = [...pool2.sort((a, b) => hot(b) - hot(a)).slice(0, 60)].sort((a, b) => hot(b) - hot(a))
   .map(a => ({ title: a.title, source: a.source, link: a.link, time: a.time, tickers: a.tickers }));
 const out = { scan: mode, date_et: now.date, generated_at: new Date().toISOString(), engine: "rules-v3", settings: { min_volume: MIN_VOLUME, min_move_pct: MIN_MOVE, min_price: MIN_PRICE },
   universe_size: all.length, rated: Object.keys(ratings).length, qualified: scored.length, market, scorecard, picks,
