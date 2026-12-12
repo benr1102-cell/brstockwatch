@@ -138,6 +138,16 @@ tr.click{cursor:pointer}
 .mchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .hl{display:block;text-decoration:none;color:var(--text);padding:10px 0;border-bottom:1px solid #132130}
 .hl:last-child{border-bottom:0}
+.nxi{border-bottom:1px solid #132130;scroll-margin-top:84px}.nxi:last-child{border-bottom:0}.nxi>.hl{border-bottom:0}
+.nxi.open{background:rgba(63,212,255,.04);margin:0 -10px;padding:0 10px;border-radius:10px}
+.hl .more{font-size:11px;color:var(--cyan);margin-left:6px;white-space:nowrap}
+.nx{padding:4px 0 12px}
+.nx .tks{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px}
+.nx .tks button{background:#0b1622;border:1px solid #1e3346;color:var(--text);border-radius:999px;padding:4px 10px;font:600 12px ui-monospace,monospace}
+.nx .tks button.on{border-color:var(--cyan);color:var(--cyan)}
+.nx .qt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
+.nxchart{height:240px;border:2px solid #000;border-radius:8px;overflow:hidden;margin:8px 0;position:relative}
+.nx .acts{display:flex;gap:8px;margin-top:10px}.nx .acts>*{flex:1;text-align:center}
 .hl .tt{font-weight:600;line-height:1.35}
 .hl .meta{font-size:11.5px;color:var(--muted);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .tk-chip{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:#0f2a3a;color:var(--cyan);border:1px solid #1f5873}
@@ -195,7 +205,7 @@ tr.click{cursor:pointer}
 .ev{display:grid;grid-template-columns:84px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid #132130;font-size:13.5px}
 .ev:last-child{border-bottom:0}
 nav{position:fixed;left:0;right:0;bottom:0;padding-bottom:var(--safe-b);background:#060b12ee;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:10}
-nav .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
 nav button{padding:9px 0 8px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button .i{font-size:19px;line-height:1}
 nav button.on{color:var(--cyan)}
@@ -227,18 +237,25 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
     <div id="sugList"></div>
   </div></div>
 
-  <!-- BRIEFING -->
-  <section id="s-brief" class="on">
+  <!-- NEWS -->
+  <section id="s-news" class="on">
     <div id="setupNotice"></div>
     <div class="card case"><div class="row" style="justify-content:space-between"><h3>📰 Today in one paragraph</h3><button class="chip" id="speakSum">🔊 Read it</button></div>
       <p class="sum" id="sumText">Loading…</p><div id="macroList"></div></div>
     <div class="card"><div class="row" style="justify-content:space-between"><h3>Top stories</h3><span class="small muted" id="newsMeta"></span></div>
       <div id="newsList"><div class="muted small">Loading the news…</div></div>
       <button class="btn full" id="moreNews" style="margin-top:8px;display:none">Show more headlines</button></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h3>📈 Stock news</h3><span class="small muted">tap a story for its chart</span></div>
+      <div id="stockNewsList"><div class="muted small">Loading…</div></div>
+      <button class="btn full" id="moreStockNews" style="margin-top:8px;display:none">Show more stock news</button></div>
     <div class="card case"><h3>🔥 Most buzzed stocks right now</h3>
       <div class="small muted" style="margin-bottom:4px">Ranked by headlines across news sites + StockTwits + Reddit + Yahoo trending.</div>
       <div id="buzzList"><div class="muted small">—</div></div></div>
     <div class="card"><h3>📅 Key events</h3><div id="eventsList"><div class="muted small">—</div></div></div>
+  </section>
+
+  <!-- BRIEFING -->
+  <section id="s-brief">
     <div class="card case">
       <div class="row" style="justify-content:space-between">
         <h3>Daily market scan</h3>
@@ -372,7 +389,8 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
 </div>
 
 <nav><div class="in">
-  <button data-s="brief" class="on"><span class="i">☀︎</span>Rundown</button>
+  <button data-s="news" class="on"><span class="i">📰</span>News</button>
+  <button data-s="brief"><span class="i">☀︎</span>Rundown</button>
   <button data-s="movers"><span class="i">⇅</span>Movers</button>
   <button data-s="chart"><span class="i">📈</span>Stocks</button>
   <button data-s="ask"><span class="i">◉</span>Ask</button>
@@ -908,6 +926,64 @@ function headlineEl(h){
     el("div",{class:"meta"}, el("span",{text:`${h.source||""} · ${ago(h.time)}`}),
       ...(h.tickers||[]).map(t=>el("span",{class:"tk-chip",text:t,onclick:e=>{e.preventDefault(); e.stopPropagation(); openChart(t);}}))));
 }
+/* ---------- News tab: tap a stock story → its chart + info right there ---------- */
+let nxChart = null;
+function newsItemEl(h){
+  const tks = (h.tickers||[]).slice(0,4);
+  const wrap = el("div",{class:"nxi"});
+  const a = el("a",{class:"hl",href:safeUrl(h.link)||"#",target:"_blank",rel:"noopener"},
+    el("div",{class:"tt",text:h.title}),
+    el("div",{class:"meta"}, el("span",{text:`${h.source||""} · ${ago(h.time)}`}), ...tks.map(t=>el("span",{class:"tk-chip",text:t})),
+      tks.length ? el("span",{class:"more",text:"📈 chart & info ▾"}) : null));
+  if(tks.length) a.addEventListener("click", e=>{ e.preventDefault(); toggleStory(wrap, h, tks); });
+  wrap.append(a); return wrap;
+}
+function toggleStory(wrap, h, tks){
+  const was = wrap.classList.contains("open");
+  document.querySelectorAll(".nxi.open").forEach(w=>{ w.classList.remove("open"); w.querySelector(".nx")?.remove(); const m=w.querySelector(".more"); if(m) m.textContent="📈 chart & info ▾"; });
+  if(nxChart){ try{ nxChart.remove(); }catch(e){} nxChart = null; }
+  if(was) return;
+  wrap.classList.add("open"); wrap.querySelector(".more").textContent = "close ▴";
+  const box = el("div",{class:"nx"}); wrap.append(box);
+  const tabs = tks.length>1 ? el("div",{class:"tks"}) : null, body = el("div");
+  box.append(...[tabs, body, el("div",{class:"acts"},
+    el("a",{class:"btn",href:safeUrl(h.link)||"#",target:"_blank",rel:"noopener",text:"Read the article ↗"}),
+    el("button",{class:"btn primary",id:"nxFull",text:"Full chart & tools →"}))].filter(Boolean));
+  const pick = t => { if(tabs) [...tabs.children].forEach(b=>b.classList.toggle("on", b.textContent===t)); box.querySelector("#nxFull").onclick = ()=>openChart(t); storyBody(body, t); };
+  if(tabs) tabs.append(...tks.map(t=>el("button",{text:t,onclick:()=>pick(t)})));
+  pick(tks[0]);
+  setTimeout(()=>wrap.scrollIntoView({behavior:"smooth",block:"start"}), 50);
+}
+async function storyBody(body, t){
+  if(nxChart){ try{ nxChart.remove(); }catch(e){} nxChart = null; }
+  body.replaceChildren(el("div",{class:"small muted",text:`Loading ${t}…`}));
+  const st = await loadStock(t);
+  if(!st){ body.replaceChildren(el("div",{class:"small muted",text:`No saved chart for ${t} yet — tap "Full chart & tools" for the live chart.`})); return; }
+  const pct = st.last_pct, ext = st.post_pct!=null && st.post_pct!==0 ? ` · after hours ${sign(st.post_pct)}` : st.pm_pct!=null && st.pm_pct!==0 ? ` · pre-market ${sign(st.pm_pct)}` : "";
+  const cv = el("div",{class:"nxchart"});
+  body.replaceChildren(
+    el("div",{class:"qt"}, el("div",null, el("b",{class:"mono",text:st.t+" "}), el("span",{class:"small muted",text:(st.name||"").slice(0,34)})),
+      el("div",{style:"text-align:right"}, el("b",{class:"mono",text:st.price!=null?"$"+fmt(st.price):""}), " ", el("span",{class:`small ${pctCls(pct)}`,text:pct!=null?sign(pct):""}), el("div",{class:"small muted",text:ext.replace(/^ · /,"")}))),
+    rtBadges(st.short?.label, st.long?.label, st.t),
+    cv,
+    el("div",{class:"small muted",style:"margin:-4px 0 6px",text:"Daily candles · EMA 8 / 20 / 50 · lines = important levels"}),
+    st.plain?.[0] ? el("div",{class:"small",style:"color:#a9bccb;margin-bottom:6px",text:st.plain.slice(0,2).join(" ")}) : null,
+    planEl(st.plan) || null);
+  try{ await loadLW(); }catch(e){ cv.replaceChildren(el("div",{class:"chartmsg",text:"Couldn't load the chart library."})); return; }
+  if(!cv.isConnected) return;
+  const bars = (barsFor(st,"D")||[]).slice(-130); if(!bars.length){ cv.remove(); return; }
+  const c = window.LightweightCharts.createChart(cv, { autoSize:true, layout:{ background:{type:"solid",color:COL.bg}, textColor:COL.text||"#5b4a33", fontSize:10 },
+    grid:{ vertLines:{color:COL.grid}, horzLines:{color:COL.grid} }, rightPriceScale:{ borderColor:"#000" }, timeScale:{ borderColor:"#000", rightOffset:3 }, crosshair:{ mode:0 },
+    handleScroll:{ vertTouchDrag:false } });
+  nxChart = c;
+  const cs = c.addCandlestickSeries({ upColor:COL.up, downColor:COL.down, wickUpColor:COL.up, wickDownColor:COL.down, borderVisible:false });
+  cs.setData(bars.map(({time,open,high,low,close})=>({time,open,high,low,close})));
+  for(const n of [8,20,50]) c.addLineSeries({ color:COL["ema"+n], lineWidth:n===50?2:1, lastValueVisible:false, priceLineVisible:false, crosshairMarkerVisible:false }).setData(ema(bars,n));
+  const lo = Math.min(...bars.map(b=>b.low)), hi = Math.max(...bars.map(b=>b.high)), span = hi-lo;
+  for(const l of (st.levels||[]).filter(l=>l.strength!=="intraday" && l.price>=lo-span*0.25 && l.price<=hi+span*0.25).slice(0,4))
+    cs.createPriceLine({ price:l.price, color: l.side==="R"?COL.res:COL.sup, lineWidth: l.strength==="heavy"?2:1, lineStyle: l.strength==="heavy"?0:2, axisLabelVisible:true, title:l.short });
+  c.timeScale().fitContent();
+}
 async function loadNews(){
   try{ const r = await fetch(`data/news.json?t=${Date.now()}`,{cache:"no-store"}); if(!r.ok) throw 0; NEWS = await r.json(); }catch(e){ $("newsList").replaceChildren(el("div",{class:"muted small",text:"News appears after the first scan."})); return; }
   $("sumText").textContent = NEWS.summary || "Summary appears after the next scan.";
@@ -915,8 +991,13 @@ async function loadNews(){
   $("newsMeta").textContent = `${NEWS.articles} articles · ${NEWS.sources} sources · ${ago(Date.parse(NEWS.generated_at))}`;
   // only the big stories: well-known outlets first, routine company announcements out
   const top = rankNews(NEWS.headlines);
-  let n = 5; const drawN = () => { $("newsList").replaceChildren(...top.slice(0,n).map(headlineEl)); $("moreNews").style.display = top.length>n ? "" : "none"; };
+  let n = 5; const drawN = () => { $("newsList").replaceChildren(...top.slice(0,n).map(newsItemEl)); $("moreNews").style.display = top.length>n ? "" : "none"; };
   $("moreNews").onclick = () => { n += 5; drawN(); }; drawN();
+  // stock news: the biggest company stories (not already in Top stories)
+  const shown = new Set(top.slice(0,5).map(h=>h.title));
+  const sn = rankNews(NEWS.headlines).filter(h=>(h.tickers||[]).length && !shown.has(h.title));
+  let m = 6; const drawS = () => { $("stockNewsList").replaceChildren(...(sn.length ? sn.slice(0,m).map(newsItemEl) : [el("div",{class:"muted small",text:"No major stock stories right now."})])); $("moreStockNews").style.display = sn.length>m ? "" : "none"; };
+  $("moreStockNews").onclick = () => { m += 6; drawS(); }; drawS();
   const mx = Math.max(1, ...NEWS.buzz.map(b=>b.score));
   $("buzzList").replaceChildren(...NEWS.buzz.slice(0,15).map((b,i)=>{
     const where = [b.headlines?`${b.headlines} headline${b.headlines>1?"s":""}`:"", b.stocktwits?`StockTwits #${b.stocktwits}`:"", b.reddit?`Reddit #${b.reddit.rank}`:"", b.yahoo?`Yahoo #${b.yahoo}`:""].filter(Boolean).join(" · ");
@@ -1381,7 +1462,7 @@ function checkSetup(){
   const live = !!KEYS.anthropic;
   $("runBrief").closest(".card").style.display = live ? "" : "none";
   document.querySelector('nav button[data-s="ask"]').style.display = live ? "" : "none";
-  document.querySelector("nav .in").style.gridTemplateColumns = live ? "repeat(5,1fr)" : "repeat(4,1fr)";
+  document.querySelector("nav .in").style.gridTemplateColumns = live ? "repeat(6,1fr)" : "repeat(5,1fr)";
   $("setupNotice").replaceChildren();
 }
 /* ============ shell ============ */
