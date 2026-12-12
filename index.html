@@ -201,6 +201,10 @@ tr.click{cursor:pointer}
 .planrow:last-child{border-bottom:0}
 .planrow .pt{font-weight:700;font-size:13.5px}
 .planrow .pw{font-size:12.5px;color:#b8c8d6;margin-top:2px}
+.planrow.tap{cursor:pointer}
+.pexp{display:inline-block;margin-top:4px;font-size:11.5px;color:var(--cyan);border:1px solid #1e3346;border-radius:999px;padding:2px 9px}
+.pmore{margin-top:6px;background:#0b1622;border-left:3px solid var(--cyan);border-radius:6px;padding:6px 8px 6px 4px}
+.pmore ul{margin:0;padding-left:18px}.pmore li{font-size:12.5px;color:#c9d7e3;line-height:1.45;margin:3px 0}
 .mkt-weak{color:#ff6b7d}.mkt-ok{color:#2fe39a}.mkt-mixed{color:var(--amber)}
 .ev{display:grid;grid-template-columns:84px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid #132130;font-size:13.5px}
 .ev:last-child{border-bottom:0}
@@ -765,7 +769,7 @@ function pickCard(p){
         el("div",{class:"mono",style:"color:var(--amber);font-weight:700;margin-top:4px",text:`±${fmt(p.expected_move_pct,1)}% move`}))),
     (p.tags||[]).length ? el("div",{style:"margin-top:6px"}, ...p.tags.map(t=>el("span",{class:`tag ${t}`,text:TAGTXT[t]||t}))) : null,
     meterChips(p),
-    planEl(p.plan, true),
+    planEl(p.plan, true, p.price),
     el("div",{class:"why",style:"font-weight:650",text:"▸ "+p.do_this}),
     p.plain ? el("div",{class:"small",style:"color:#a9bccb;margin-top:4px",text:"In plain English: "+p.plain[0]+" "+p.plain[1]}) : null,
     el("div",{class:"small muted",style:"margin-top:4px",text:"Because:"}),
@@ -877,18 +881,59 @@ function meterBox(title, r){
 }
 /* ---------- when to look to buy / sell (with the reason for each level) ---------- */
 const mktCls = l => /weak/i.test(l||"") ? "mkt-weak" : /strong|healthy/i.test(l||"") ? "mkt-ok" : "mkt-mixed";
-function planEl(pl, compact){
+function planEl(pl, compact, price){
   if(!pl || (!pl.buy && !pl.sell)) return null;
-  const row = (icon, title, val, why, col) => el("div",{class:"planrow"},
-    el("div",{class:"pt",style:`color:${col}`}, `${icon} ${title} `, el("b",{class:"mono",text:val})),
-    why && !compact ? el("div",{class:"pw",text:"Why: "+why}) : null);
+  const P = n => `$${fmt(n)}`, pctTo = n => price ? (n/price-1)*100 : null;
+  const away = n => { const d = pctTo(n); return d==null ? "" : Math.abs(d) < 0.3 ? "right at today's price" : `${Math.abs(d).toFixed(1)}% ${d<0?"below":"above"} today's price (${P(price)})`; };
+  const mid = pl.buy ? (pl.buy.lo+pl.buy.hi)/2 : null;
+  const tgt = pl.sell?.lo ?? null, stp = pl.stop?.price ?? null;
+  const rr = mid && tgt && stp && mid>stp && tgt>mid ? { up:(tgt/mid-1)*100, dn:(1-stp/mid)*100 } : null;
+  const rrTxt = rr ? `Reward vs. risk from the middle of the buy zone (${P(mid)}): about +${rr.up.toFixed(1)}% to the sell zone vs. −${rr.dn.toFixed(1)}% to the get-out level — roughly ${(rr.up/rr.dn).toFixed(1)} to 1${rr.up/rr.dn>=2?" (good)":rr.up/rr.dn>=1?" (okay)":" (not great — the downside is bigger than the upside)"}.` : null;
+  const weak = pl.market && /weak/i.test(pl.market.label);
+  const more = {
+    buy: () => [
+      pl.buy && `Where: ${P(pl.buy.lo)}–${P(pl.buy.hi)}, ${away(mid)}.`,
+      compact && pl.buy && `Why this spot: ${pl.buy.why}`,
+      "How to use it: don't chase. Let the price come down into the zone, then look for it to hold — for example a candle that dips into the zone and closes back above it, or buyers showing up with higher volume.",
+      stp && `If it closes below ${P(stp)} instead, the support failed and the idea is wrong.`,
+      rrTxt,
+      weak && `The overall market is ${pl.market.label.toLowerCase()} right now, so supports break more often — smaller size or waiting for a clear bounce is safer.`],
+    breakout: () => [
+      `Where: a close above ${P(pl.breakout.price)}, ${away(pl.breakout.price)}.`,
+      compact && `Why: ${pl.breakout.why}`,
+      "How to use it: wait for a candle to close above it — a quick poke above that falls back isn't a breakout. Heavier-than-normal volume on the break makes it more trustworthy.",
+      tgt && `If it breaks out and then slips back under ${P(tgt)}, that's a failed breakout — usually a sign to get out quickly.`],
+    sell: () => pl.sell.trail!=null ? [
+      `Where: a daily close below ${P(pl.sell.trail)} (its 20-day average), ${away(pl.sell.trail)}.`,
+      compact && `Why: ${pl.sell.why}`,
+      "How to use it: there's no old ceiling above, so instead of picking a top, ride the trend and step aside once it closes under its 20-day average. That line rises as the stock rises, locking in more gains over time."] : [
+      `Where: ${P(pl.sell.lo)}–${P(pl.sell.hi)}, ${away(pl.sell.lo)}.`,
+      compact && `Why sellers show up here: ${pl.sell.why}`,
+      "How to use it: if you're in the trade, this is a sensible place to take some or all profit. If price stalls here with long upper wicks, sellers are winning.",
+      pl.breakout && `If it closes above ${P(pl.breakout.price)} instead, the ceiling broke — the breakout line takes over and it can keep running.`],
+    stop: () => [
+      `Where: a close below ${P(pl.stop.price)}, ${away(pl.stop.price)}.`,
+      compact && `Why: ${pl.stop.why}`,
+      "How to use it: use the closing price, not a quick dip during the day — stocks often wick below support and recover. Deciding this before you buy keeps one bad trade small.",
+      rr && `From the middle of the buy zone that's a loss of about ${rr.dn.toFixed(1)}%.`]
+  };
+  const row = (key, icon, title, val, why, col) => {
+    const sub = el("div",{class:"pmore",style:"display:none"});
+    const tog = el("span",{class:"pexp",text:"Explain more ▾"});
+    const r = el("div",{class:"planrow tap",onclick:e=>{ e.stopPropagation(); const open = sub.style.display==="none";
+        if(open && !sub.childElementCount) sub.append(el("ul",null, ...more[key]().filter(Boolean).map(t=>el("li",{text:t}))));
+        sub.style.display = open ? "" : "none"; tog.textContent = open ? "Hide ▴" : "Explain more ▾"; }},
+      el("div",{class:"pt",style:`color:${col}`}, `${icon} ${title} `, el("b",{class:"mono",text:val})),
+      why && !compact ? el("div",{class:"pw",text:"Why: "+why}) : null, tog, sub);
+    return r;
+  };
   return el("div",{class:"plan"},
     el("div",{class:"small",style:"font-weight:700;letter-spacing:.04em;padding:2px 0 4px;color:#ffc35a",text:"⚠️ IMPORTANT LEVELS TO WATCH OUT FOR"}),
     pl.market && !compact ? el("div",{class:"small",style:"padding:4px 0"}, "Overall market: ", el("b",{class:mktCls(pl.market.label),text:pl.market.label}), el("span",{class:"muted",text:` — ${pl.market.why}`})) : null,
-    pl.buy ? row("🟢","Look to buy",`$${fmt(pl.buy.lo)}–$${fmt(pl.buy.hi)}`, pl.buy.why, "#2fe39a") : null,
-    pl.breakout ? row("🚀","Or buy a breakout above",`$${fmt(pl.breakout.price)}`, pl.breakout.why, "#8fe6b8") : null,
-    pl.sell ? (pl.sell.trail!=null ? row("🔴","Sell if it closes below",`$${fmt(pl.sell.trail)}`, pl.sell.why, "#ff6b7d") : row("🔴","Look to sell / take profit",`$${fmt(pl.sell.lo)}–$${fmt(pl.sell.hi)}`, pl.sell.why, "#ff6b7d")) : null,
-    pl.stop ? row("⛔","Get out if it closes below",`$${fmt(pl.stop.price)}`, pl.stop.why, "#ffc35a") : null);
+    pl.buy ? row("buy","🟢","Look to buy",`$${fmt(pl.buy.lo)}–$${fmt(pl.buy.hi)}`, pl.buy.why, "#2fe39a") : null,
+    pl.breakout ? row("breakout","🚀","Or buy a breakout above",`$${fmt(pl.breakout.price)}`, pl.breakout.why, "#8fe6b8") : null,
+    pl.sell ? (pl.sell.trail!=null ? row("sell","🔴","Sell if it closes below",`$${fmt(pl.sell.trail)}`, pl.sell.why, "#ff6b7d") : row("sell","🔴","Look to sell / take profit",`$${fmt(pl.sell.lo)}–$${fmt(pl.sell.hi)}`, pl.sell.why, "#ff6b7d")) : null,
+    pl.stop ? row("stop","⛔","Get out if it closes below",`$${fmt(pl.stop.price)}`, pl.stop.why, "#ffc35a") : null);
 }
 function meterChips(p){
   if(!p.short) return null;
@@ -902,7 +947,7 @@ async function renderMeters(sym){
     ...(r.pm_pct!=null && Math.abs(r.pm_pct)>=0.01 ? [el("span",{class:pctCls(r.pm_pct),style:"margin-left:10px",text:`Pre-market at last scan: ${sign(r.pm_pct)}`})] : []));
   body.replaceChildren(
     el("div",{class:"meters"}, meterBox("Short term", r.short), meterBox("Long term", r.long)),
-    planEl(r.plan),
+    planEl(r.plan, false, r.price),
     el("div",{class:"plain",style:"margin-top:10px"}, ...r.plain.map(t=>el("p",{text:t}))),
     el("div",{class:"sec-h",text:"Why — short term (days to weeks)"}), el("ul",{class:"why2"}, ...r.short.reasons.map(t=>el("li",{text:t}))),
     el("div",{class:"sec-h",text:"Why — long term (months to years)"}), el("ul",{class:"why2"}, ...r.long.reasons.map(t=>el("li",{text:t}))),
@@ -968,7 +1013,7 @@ async function storyBody(body, t){
     cv,
     el("div",{class:"small muted",style:"margin:-4px 0 6px",text:"Daily candles · EMA 8 / 20 / 50 · lines = important levels"}),
     st.plain?.[0] ? el("div",{class:"small",style:"color:#a9bccb;margin-bottom:6px",text:st.plain.slice(0,2).join(" ")}) : null,
-    planEl(st.plan) || null);
+    planEl(st.plan, false, st.price) || null);
   try{ await loadLW(); }catch(e){ cv.replaceChildren(el("div",{class:"chartmsg",text:"Couldn't load the chart library."})); return; }
   if(!cv.isConnected) return;
   const bars = (barsFor(st,"D")||[]).slice(-130); if(!bars.length){ cv.remove(); return; }
@@ -1048,7 +1093,7 @@ async function showWhy(t, kind, anchor){
       el("div",null, el("div",{class:"small muted",text:`${t} · ${name} (${span})`}), el("div",{class:`l ${LCLS[lblIdx(r?.label)]}`,style:"font-weight:800;font-size:17px",text:r?.label||"No rating"})),
       el("button",{class:"chip",text:"✕",onclick:closeWhy})),
     r ? el("ul",{class:"why2",style:"margin-top:6px"}, ...r.reasons.slice(0,5).map(x=>el("li",{text:x}))) : el("div",{class:"small muted",text:"No details saved for this stock yet."}),
-    st ? planEl(st.plan) : null,
+    st ? planEl(st.plan, false, st.price) : null,
     r && st.plain ? el("div",{class:"small",style:"margin-top:6px;color:#a9bccb",text: st.plain[4] || ""}) : null,
     el("button",{class:"go small",style:"margin-top:6px",text:"Open the full meter →",onclick:()=>{ closeWhy(); openChart(t); setTimeout(()=>$("meterCard")?.scrollIntoView({behavior:"smooth",block:"start"}), 600); }}));
   place();
