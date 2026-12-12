@@ -867,6 +867,13 @@ async function renderMeters(sym){
 const TAGTXT = { buzz:"🔥 Buzz", "major-buy":"💥 Major buy", "major-sell":"💥 Major sell", big:"🏛 Big name", volume:"📊 Heavy volume", earnings:"📅 Earnings" };
 let NEWS = null;
 function ago(ms){ if(!ms) return ""; const m = Math.round((Date.now()-ms)/60000); return m<60 ? `${Math.max(1,m)}m ago` : m<1440 ? `${Math.round(m/60)}h ago` : `${Math.round(m/1440)}d ago`; }
+const MAJOR_SRC = /^(Reuters|Bloomberg|CNBC|The Wall Street Journal|WSJ|MarketWatch|Barron's|Yahoo Finance|Financial Times|Investor's Business Daily|Business Insider|Forbes|Fortune|Axios|Associated Press|AP News|The New York Times|CNN|Fox Business|Benzinga|Seeking Alpha|TheStreet|The Motley Fool|Motley Fool|Zacks|Investing.com|Morningstar|Bloomberg\.com|ABC News|NBC News|CBS News)/i;
+const ROUTINE = /\b(declares?|dividend|conference call|webcast|to (present|participate|host)|announces? (the )?(pricing|closing|date|appointment|participation)|investor day|annual meeting|form (s-1|8-k|10-[kq])|offer letter|non-compliance|pension|appoints?|price target (maintained|reiterated)|stock (rating|price) (update|today))\b/i;
+const BIG = /\b(soar|surge|plunge|tumble|crash|jump|sink|slump|rally|spike|record|earnings|revenue|guidance|forecast|outlook|beats?|miss(es)?|upgrade|downgrade|acquire|acquisition|merger|deal|buyout|lawsuit|probe|investigat|SEC|FDA|approval|recall|layoffs?|CEO|bankrupt|split|buyback|tariff|ban|halt|short seller|downgraded|upgraded)\w*/i;
+function rankNews(list){
+  const score = h => (MAJOR_SRC.test(h.source||"") ? 4 : 0) + (BIG.test(h.title) ? 3 : 0) + ((h.tickers||[]).length ? 1 : 0) + Math.max(0, 2 - (Date.now() - (h.time||0)) / 3600e3 / 8);
+  return (list||[]).filter(h => !ROUTINE.test(h.title)).map(h => ({ h, s: score(h) })).filter(x => x.s >= 3).sort((a,b) => b.s - a.s).map(x => x.h);
+}
 function headlineEl(h){
   return el("a",{class:"hl",href:safeUrl(h.link)||"#",target:"_blank",rel:"noopener"},
     el("div",{class:"tt",text:h.title}),
@@ -878,8 +885,10 @@ async function loadNews(){
   $("sumText").textContent = NEWS.summary || "Summary appears after the next scan.";
   $("macroList").replaceChildren(...(NEWS.macro||[]).slice(0,3).map(m=>el("a",{class:"mac",href:safeUrl(m.link)||"#",target:"_blank",rel:"noopener"}, "🌐 ", m.title, el("span",{class:"small muted",text:`  · ${m.source||""} · ${ago(m.time)}`}))));
   $("newsMeta").textContent = `${NEWS.articles} articles · ${NEWS.sources} sources · ${ago(Date.parse(NEWS.generated_at))}`;
-  let n = 12; const drawN = () => { $("newsList").replaceChildren(...NEWS.headlines.slice(0,n).map(headlineEl)); $("moreNews").style.display = NEWS.headlines.length>n ? "" : "none"; };
-  $("moreNews").onclick = () => { n += 20; drawN(); }; drawN();
+  // only the big stories: well-known outlets first, routine company announcements out
+  const top = rankNews(NEWS.headlines);
+  let n = 5; const drawN = () => { $("newsList").replaceChildren(...top.slice(0,n).map(headlineEl)); $("moreNews").style.display = top.length>n ? "" : "none"; };
+  $("moreNews").onclick = () => { n += 5; drawN(); }; drawN();
   const mx = Math.max(1, ...NEWS.buzz.map(b=>b.score));
   $("buzzList").replaceChildren(...NEWS.buzz.slice(0,15).map((b,i)=>{
     const where = [b.headlines?`${b.headlines} headline${b.headlines>1?"s":""}`:"", b.stocktwits?`StockTwits #${b.stocktwits}`:"", b.reddit?`Reddit #${b.reddit.rank}`:"", b.yahoo?`Yahoo #${b.yahoo}`:""].filter(Boolean).join(" · ");
@@ -1211,7 +1220,8 @@ function openChart(sym){
   lwStock = null; drawLW(); renderSwitcher();
   loadStock(sym).then(st=>{ if(currentSym!==sym) return; lwStock = st; drawLW(); if(!st) $("levelsList").replaceChildren(levelsListEl(st));
     const mine = (st?.news||[]).concat((NEWS?.headlines||[]).filter(h=>(h.tickers||[]).includes(sym))).filter((h,i,a)=>a.findIndex(x=>x.title===h.title)===i).sort((a,b)=>(b.time||0)-(a.time||0));
-    $("symNews").replaceChildren(...(mine.length ? mine.slice(0,10).map(headlineEl) : [el("div",{class:"muted small",text:"No headlines about it in today's scan — tap “More news” for the latest."})])); });
+    const big = rankNews(mine).slice(0,3);
+    $("symNews").replaceChildren(...(big.length ? big.map(headlineEl) : [el("div",{class:"muted small",text:"No headlines about it in today's scan — tap “More news” for the latest."})])); });
   if(!KEYS.finnhub){
     const p = currentScan?.picks?.find(x=>x.ticker===sym);
     $("symQuote").replaceChildren(p ? pickCard(p) : el("span",{text:"Not one of today's top 25 movers — see the meters above for its trend."}));
